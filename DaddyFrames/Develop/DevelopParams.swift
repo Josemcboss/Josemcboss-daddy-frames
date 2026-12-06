@@ -59,12 +59,13 @@ enum P {
         frameStyle, frameSize, frameDark, stampOn, stampFormat, stampColor, stampPos, stampSize
     ]
 
-    static let effectKeys: Set<String> = [
+    static let effectKeys: Set<String> = Set<String>([
         grainAmount, grainSize, halation, glow, leakAmount, leakVariant,
         scratches, dust, motion, vignette, exposure, toneFusion,
         texture, clarity, sharpness, noiseReduction,
-        frameStyle, frameSize, frameDark, stampOn, stampFormat, stampColor, stampPos, stampSize
-    ]
+        frameStyle, frameSize, frameDark, stampOn, stampFormat, stampColor, stampPos, stampSize,
+        bokehAmount, localBlur
+    ]).union(Geo.keys)
 }
 
 /// Parámetros de revelado: diccionario plano + curvas. Es lo único que se guarda (no píxeles).
@@ -72,6 +73,9 @@ struct DevelopParams: Codable, Equatable {
     var values: [String: Double] = [:]
     var curves: [String: [CurvePoint]] = [:]   // "rgb", "r", "g", "b"
     var lookID: String? = nil
+    /// Máscaras locales (Edición Inteligente) y zonas de retoque. Siempre parámetros, nunca píxeles.
+    var masks: [LocalMask] = []
+    var retouch: [RetouchSpot] = []
 
     init() {}
 
@@ -80,9 +84,11 @@ struct DevelopParams: Codable, Equatable {
         values = (try? c.decodeIfPresent([String: Double].self, forKey: .values)) ?? [:]
         curves = (try? c.decodeIfPresent([String: [CurvePoint]].self, forKey: .curves)) ?? [:]
         lookID = try? c.decodeIfPresent(String.self, forKey: .lookID)
+        masks = (try? c.decodeIfPresent([LocalMask].self, forKey: .masks)) ?? []
+        retouch = (try? c.decodeIfPresent([RetouchSpot].self, forKey: .retouch)) ?? []
     }
 
-    private enum Keys: String, CodingKey { case values, curves, lookID }
+    private enum Keys: String, CodingKey { case values, curves, lookID, masks, retouch }
 
     subscript(key: String) -> Double {
         get { values[key] ?? 0 }
@@ -93,7 +99,7 @@ struct DevelopParams: Codable, Equatable {
 
     func curve(_ channel: String) -> [CurvePoint] { curves[channel] ?? CurveMath.identity }
 
-    var isNeutral: Bool { values.isEmpty && curves.allSatisfy { $0.value == CurveMath.identity } }
+    var isNeutral: Bool { values.isEmpty && masks.isEmpty && retouch.isEmpty && curves.allSatisfy { $0.value == CurveMath.identity } }
 
     /// Firma de todo lo que alimenta la LUT de color (sin efectos).
     var lutSignature: String {

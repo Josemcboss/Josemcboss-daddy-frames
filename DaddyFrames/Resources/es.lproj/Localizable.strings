@@ -286,3 +286,168 @@
 "help.stamp.title" = "Sello de fecha";
 "help.stamp.what" = "Pone la fecha en que se tomó la foto, como las cámaras de rollo, con letras luminosas en una esquina.";
 "help.stamp.when" = "Para un aire retro. Si la foto no trae fecha, se usa la de cuando la guardaste.";
+
+/* ===== Edición Inteligente (fase 6) ===== */
+
+"mask.kind.subject" = "Sujeto";
+"mask.kind.person" = "Persona";
+"mask.kind.sky" = "Cielo";
+"mask.kind.background" = "Fondo";
+"mask.kind.linear" = "Lineal";
+"mask.kind.radial" = "Radial";
+"mask.kind.brush" = "Pincel";
+"mask.add" = "MÁSCARA";
+"mask.empty" = "Añade una máscara para cambiar la luz o el color solo en una parte de la foto: el sujeto, el cielo, el fondo, o una zona que dibujes.";
+"mask.overlay" = "VER";
+"mask.invert" = "INVERTIR";
+"mask.erase" = "BORRAR TRAZO";
+"mask.clear" = "Limpiar";
+"mask.dragHint" = "Arrastra los puntos sobre la foto para mover o cambiar el tamaño de la máscara.";
+"mask.brushSize" = "TAMAÑO";
+"mask.blur" = "DESENFOQUE";
+"mask.density" = "DENSIDAD";
+"mask.feather" = "SUAVIDAD";
+"mask.notFound" = "No se detectó nada en esta foto. Prueba con otro tipo de máscara o dibújala con el pincel.";
+
+"auto.intro" = "Daddy Frames analiza la foto en tu teléfono y te propone ajustes. Tócalos para aplicarlos; después puedes afinar cada control.";
+"auto.all.title" = "Auto completo";
+"auto.all.detail" = "Exposición, luces, sombras y color de una vez.";
+"auto.balance.title" = "Equilibrar luz";
+"auto.balance.detail" = "Corrige exposición, blancos, negros y contraste.";
+"auto.recover.title" = "Recuperar luces y sombras";
+"auto.recover.detail" = "Recupera detalle en cielos quemados y zonas oscuras.";
+"auto.color.title" = "Color natural";
+"auto.color.detail" = "Quita dominantes de color y da algo de vida.";
+"auto.applied" = "Ajustes automáticos aplicados";
+
+"retouch.heal" = "Sanar";
+"retouch.clone" = "Clonar";
+"retouch.healHint" = "Pinta sobre lo que quieras borrar (un cable, una mancha, una persona pequeña). Se rellena con el entorno.";
+"retouch.cloneHint" = "Pinta la zona a tapar y elige con los controles de abajo de dónde se copia.";
+"retouch.srcX" = "ORIGEN X";
+"retouch.srcY" = "ORIGEN Y";
+"retouch.count" = "%d retoques";
+"retouch.undoLast" = "Último";
+"retouch.clear" = "Todo";
+
+"crop.original" = "Original";
+"crop.rotate" = "GIRAR";
+"crop.flip" = "ESPEJO";
+"crop.swap" = "VERT/HORIZ";
+"crop.straighten" = "ENDEREZAR";
+"crop.zoom" = "ZOOM";
+"crop.panX" = "MOVER ↔";
+"crop.panY" = "MOVER ↕";
+"crop.vert" = "PERSP. VERT.";
+"crop.horiz" = "PERSP. HORIZ.";
+"crop.exportSize" = "TAMAÑO AL EXPORTAR (LADO LARGO)";
+"crop.fullSize" = "Original";
+
+"hist.undo" = "Deshacer";
+"hist.redo" = "Rehacer";
+"hist.saveVersion" = "Guardar versión";
+"hist.noVersions" = "Guarda una versión para volver a este punto cuando quieras, aunque sigas editando.";
+"hist.version" = "Versión";
+"hist.saved" = "Versión guardada";
+"hist.restored" = "Versión «%@» restaurada";
+"hist.sharePreset" = "Compartir preset";
+"hist.myLook" = "Mi look";
+
+"clip.copy" = "Copiar ajustes";
+"clip.paste" = "Pegar ajustes";
+"clip.copied" = "Ajustes copiados";
+"clip.pasted" = "Ajustes pegados";
+"clip.pastedMany" = "Ajustes pegados en %d fotos";
+"clip.copyOne" = "Elige una sola foto para copiar sus ajustes.";
+"clip.pickTitle" = "¿Qué pegar?";
+"clip.footer" = "El retoque no se pega por defecto porque depende de dónde está cada objeto en la foto.";
+"clip.group.light" = "Luz (exposición, contraste, temperatura…)";
+"clip.group.color" = "Color (mezclador, grading, calibración, look)";
+"clip.group.curves" = "Curvas";
+"clip.group.effects" = "Efectos (grano, halación, viñeta, bokeh…)";
+"clip.group.finish" = "Marco y sello de fecha";
+"clip.group.geometry" = "Recorte y perspectiva";
+"clip.group.masks" = "Máscaras locales";
+"clip.group.retouch" = "Retoque (borrador)";
+
+"bokeh.title" = "BOKEH";
+"bokeh.notFound" = "No se pudo separar el fondo en esta foto (sin profundidad ni sujeto claro).";
+
+"presets.adaptive" = "ADAPTAR A LA FOTO";
+"presets.shareFile" = "Compartir como archivo";
+
+"help.auto.title" = "Auto";
+"help.auto.what" = "Analiza la foto en tu teléfono (sin internet) y te propone cuatro ajustes: auto completo, equilibrar luz, recuperar luces y sombras, y color natural.";
+"help.auto.when" = "Como primer paso rápido. Luego afina a tu gusto; todo se puede deshacer.";
+
+"help.masks.title" = "Máscaras";
+"help.masks.what" = "Cambian la luz y el color solo en una parte de la foto. Hay automáticas (sujeto, persona, cielo, fondo) y manuales (pincel, lineal y radial). Cada máscara tiene sus propios ajustes. El cielo se detecta de forma aproximada.";
+"help.masks.when" = "Para aclarar la cara sin tocar el fondo, oscurecer el cielo, o dar un degradado.";
+
+"help.brush.title" = "Pincel";
+"help.brush.what" = "Tamaño del pincel con el que pintas sobre la foto.";
+"help.brush.when" = "Más pequeño para detalles, más grande para zonas amplias.";
+
+"help.maskBlur.title" = "Desenfoque de la máscara";
+"help.maskBlur.what" = "Desenfoca solo la zona de la máscara.";
+"help.maskBlur.when" = "Para suavizar un fondo o una zona que distrae.";
+
+"help.maskDensity.title" = "Densidad";
+"help.maskDensity.what" = "Cuánto se nota la máscara: 1 es completa y 0 no hace nada.";
+"help.maskDensity.when" = "Para que el efecto sea más sutil sin cambiar cada ajuste.";
+
+"help.maskFeather.title" = "Suavidad del borde";
+"help.maskFeather.what" = "Difumina el borde de la máscara para que el cambio no se note.";
+"help.maskFeather.when" = "Súbela si ves un halo alrededor del sujeto; bájala si el efecto se escapa.";
+
+"help.retouch.title" = "Borrador de objetos";
+"help.retouch.what" = "Quita cables, manchas u objetos pequeños. Sanar rellena con el entorno y clonar copia otra zona. Funciona con métodos clásicos, sin IA ni internet.";
+"help.retouch.when" = "Para objetos pequeños sobre fondos simples. En fondos muy detallados clonar da mejor resultado.";
+
+"help.cloneSource.title" = "Origen del clon";
+"help.cloneSource.what" = "De dónde se copia, respecto a lo que pintas: a la derecha o izquierda, arriba o abajo.";
+"help.cloneSource.when" = "Elige una zona parecida a la que quieres tapar (mismo color y textura).";
+
+"help.crop.title" = "Recorte";
+"help.crop.what" = "Recorta con las proporciones de Instagram y TikTok, endereza, gira, voltea y corrige la perspectiva. La foto original no se toca.";
+"help.crop.when" = "4:5 para el feed de Instagram, 9:16 para historias, reels y TikTok, 1:1 para cuadradas.";
+
+"help.cropRatio.title" = "Proporción";
+"help.cropRatio.what" = "Forma del recorte: Original, 1:1, 4:5, 9:16, 3:4, 2:3, 16:9 o 1.91:1. Con VERT/HORIZ cambias entre vertical y horizontal.";
+"help.cropRatio.when" = "Elige la de la red donde vas a publicar.";
+
+"help.straighten.title" = "Enderezar";
+"help.straighten.what" = "Gira un poco la foto para nivelar el horizonte. Se recorta solo lo justo para no dejar bordes vacíos.";
+"help.straighten.when" = "Cuando el mar o un edificio se ven torcidos.";
+
+"help.cropZoom.title" = "Zoom y posición";
+"help.cropZoom.what" = "Acerca el recorte y lo mueve dentro de la foto.";
+"help.cropZoom.when" = "Para dejar al sujeto justo donde quieres.";
+
+"help.perspective.title" = "Perspectiva";
+"help.perspective.what" = "Corrige líneas que se inclinan, como edificios que parecen caer hacia atrás.";
+"help.perspective.when" = "En fotos de arquitectura o hechas apuntando hacia arriba.";
+
+"help.resize.title" = "Tamaño al exportar";
+"help.resize.what" = "Reduce la foto al guardarla o compartirla. Solo se aplica al exportar.";
+"help.resize.when" = "1080 o 1350 para redes; Original para conservar toda la calidad.";
+
+"help.history.title" = "Historial y versiones";
+"help.history.what" = "Deshacer y rehacer todos tus cambios, guardar versiones con nombre, y copiar y pegar ajustes entre fotos.";
+"help.history.when" = "Antes de probar algo atrevido, guarda una versión. Para varias fotos, usa Seleccionar en la librería.";
+
+"help.versions.title" = "Versiones";
+"help.versions.what" = "Una versión guarda todos los ajustes de este momento. Puedes volver a ella tocándola.";
+"help.versions.when" = "Para comparar dos estilos de la misma foto.";
+
+"help.clipboard.title" = "Copiar y pegar ajustes";
+"help.clipboard.what" = "Copia los ajustes de esta foto y pégalos en otra, eligiendo qué grupos (luz, color, efectos, marco…). Pro: compartir el look como archivo .dfpreset.";
+"help.clipboard.when" = "Para dar el mismo estilo a toda una sesión: en la librería, copia de una foto y pega en las demás.";
+
+"help.bokeh.title" = "Bokeh";
+"help.bokeh.what" = "Desenfoca el fondo. Si la foto es de modo retrato usa sus datos de profundidad; si no, separa al sujeto con Vision.";
+"help.bokeh.when" = "Para retratos y objetos con fondo desordenado.";
+
+"help.adaptive.title" = "Preset adaptativo";
+"help.adaptive.what" = "Al aplicar un preset, ajusta un poco la exposición y el balance de color a esta foto para que no salga ni muy oscura ni con dominante.";
+"help.adaptive.when" = "Actívalo cuando un preset funciona bien en unas fotos y mal en otras.";

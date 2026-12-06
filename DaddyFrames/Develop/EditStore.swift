@@ -22,6 +22,9 @@ enum EditStore {
 
     static func dir(_ id: String) -> URL { root.appendingPathComponent(id, isDirectory: true) }
 
+    /// Máscaras automáticas (PNG de grises) de una edición.
+    static func maskDir(_ id: String) -> URL { dir(id).appendingPathComponent("masks", isDirectory: true) }
+
     static func create(original: Data, raw: Data?, source: String = "camera") -> EditRecord? {
         let id = UUID().uuidString
         let d = dir(id)

@@ -37,6 +37,7 @@ struct PresetsPanel: View {
                 } else {
                     thumbnails
                 }
+                adaptiveRow
                 if let a = session.activePreset { amountRow(a) }
                 if pro { proActions }
             }
@@ -150,6 +151,9 @@ struct PresetsPanel: View {
         Button { library.toggleFavorite(r.id) } label: {
             Label(r.favorite ? L("presets.unfav") : L("presets.fav"), systemImage: r.favorite ? "heart.slash" : "heart")
         }
+        Button {
+            if let url = PresetFile.write(r) { shareItem = ShareItem(url: url) }
+        } label: { Label(L("presets.shareFile"), systemImage: "square.and.arrow.up.on.square") }
         if pro {
             Menu {
                 ForEach(library.collections, id: \.self) { c in
@@ -168,6 +172,15 @@ struct PresetsPanel: View {
             library.delete(r.id)
         } label: { Label(L("presets.delete"), systemImage: "trash") }
         }
+    }
+
+    private var adaptiveRow: some View {
+        Toggle(isOn: $session.adaptive) {
+            Text(L("presets.adaptive")).font(.system(size: 11, weight: .medium, design: .monospaced))
+        }
+        .tint(Theme.amber)
+        .padding(.horizontal, 14)
+        .helpBadge("adaptive")
     }
 
     private func amountRow(_ a: DevelopSession.ActivePreset) -> some View {
