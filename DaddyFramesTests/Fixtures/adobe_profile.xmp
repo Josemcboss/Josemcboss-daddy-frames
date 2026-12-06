@@ -1,0 +1,22 @@
+<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="test">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+   xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+   crs:PresetType="Look"
+   crs:HasSettings="True"
+   crs:CameraProfile="Adobe Vivid"
+   crs:Exposure2012="-0.20"
+   crs:Contrast2012="+10">
+   <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Vivid Profile</rdf:li></rdf:Alt></crs:Name>
+   <crs:Look>
+    <rdf:Description crs:Name="Fake Look" crs:Amount="1" crs:Exposure2012="+4.00">
+     <crs:Parameters>
+      <rdf:Description crs:Version="15.4" crs:Contrast2012="+99"/>
+     </crs:Parameters>
+    </rdf:Description>
+   </crs:Look>
+</rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>

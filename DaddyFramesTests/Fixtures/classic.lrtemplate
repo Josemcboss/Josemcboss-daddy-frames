@@ -1,0 +1,20 @@
+s = {
+	id = "AAAA-BBBB",
+	internalName = "Old Cross",
+	title = "Cross Old",
+	type = "Develop",
+	value = {
+		settings = {
+			Exposure2012 = 0.25,
+			Contrast2012 = 15,
+			Saturation = -12,
+			ConvertToGrayscale = false,
+			HueAdjustmentGreen = -20,
+			ToneCurvePV2012 = { 0, 10, 128, 120, 255, 250, },
+			SplitToningShadowHue = 200,
+			SplitToningShadowSaturation = 25,
+		},
+		uuid = "CCCC",
+	},
+	version = 0,
+}

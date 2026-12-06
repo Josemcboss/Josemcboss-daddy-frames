@@ -31,6 +31,26 @@ targets:
         NSMicrophoneUsageDescription: "Daddy Frames usa el micrófono para grabar el sonido de tus videos."
         NSPhotoLibraryAddUsageDescription: "Daddy Frames guarda tus fotos en el carrete."
         NSPhotoLibraryUsageDescription: "Daddy Frames accede a tus fotos para que puedas importarlas y revelarlas."
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Preset de Lightroom
+            CFBundleTypeRole: Viewer
+            LSHandlerRank: Alternate
+            LSItemContentTypes:
+              - com.josemcboss.daddyframes.xmp
+              - com.josemcboss.daddyframes.lrtemplate
+              - com.adobe.raw-image
+              - public.zip-archive
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: com.josemcboss.daddyframes.xmp
+            UTTypeDescription: Preset XMP
+            UTTypeConformsTo: [public.xml]
+            UTTypeTagSpecification:
+              public.filename-extension: [xmp]
+          - UTTypeIdentifier: com.josemcboss.daddyframes.lrtemplate
+            UTTypeDescription: Preset de Lightroom (antiguo)
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [lrtemplate]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.josemcboss.daddyframes
@@ -40,8 +60,23 @@ targets:
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         GENERATE_INFOPLIST_FILE: NO
         ENABLE_PREVIEWS: NO
+  DaddyFramesTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: DaddyFramesTests
+    dependencies:
+      - target: DaddyFrames
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.josemcboss.daddyframes.tests
+        GENERATE_INFOPLIST_FILE: YES
+        CODE_SIGNING_ALLOWED: NO
 schemes:
   DaddyFrames:
     build:
       targets:
         DaddyFrames: all
+    test:
+      targets:
+        - DaddyFramesTests
