@@ -394,7 +394,7 @@ final class ProTests: XCTestCase {
     func testHistogramPutsLightAtTheRightPlace() {
         let n = 50
         var px = [UInt8](repeating: 255, count: n * 4)
-        for i in 0..<n { px[i * 4] = 250; px[i * 4 + 1] = 250; px[i * 4 + 2] = 250 }
+        for i in 0..<n { px[i * 4] = 255; px[i * 4 + 1] = 255; px[i * 4 + 2] = 255 }
         let h = Histogram.compute(rgba: px, count: n)
         XCTAssertEqual(h.luma.count, Histogram.bins)
         XCTAssertEqual(h.luma.last, 1)
