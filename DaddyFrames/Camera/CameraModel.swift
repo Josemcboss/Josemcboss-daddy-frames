@@ -10,7 +10,16 @@ final class CameraModel: ObservableObject {
     @Published var caps = CameraCapabilities()
     @Published var ratio: FrameRatio = .r34
     @Published var flash: FlashSetting = .off
-    @Published var showGrid = true
+    /// Guías de composición visibles (tercios por defecto).
+    @Published var guides: Set<GuideStyle> = [.thirds] {
+        didSet {
+            if guides.contains(.horizon) { level.start() } else { level.stop() }
+        }
+    }
+    var showGrid: Bool {
+        get { guides.contains(.thirds) }
+        set { if newValue { guides.insert(.thirds) } else { guides.remove(.thirds) } }
+    }
     @Published var zoomFactor: CGFloat = 1
     @Published var ev: Float = 0
     @Published var manualMode = false
@@ -25,6 +34,33 @@ final class CameraModel: ObservableObject {
     @Published var showEdits = false
     @Published var showSettings = false
     @Published var showFileImporter = false
+
+    // Cámara Pro
+    let pipeline = LivePipeline()
+    let sink = LiveSink()
+    let level = LevelMonitor()
+    @Published var histogram = Histogram.empty
+    @Published var showHistogram = false { didSet { pushLive() } }
+    @Published var zebras = false { didSet { pushLive() } }
+    @Published var peaking = false { didSet { pushLive() } }
+    @Published var loupe = false { didSet { pushLive() } }
+    @Published var loupePoint = CGPoint(x: 0.5, y: 0.5) { didSet { pushLive() } }
+    @Published var liveLookName: String?
+    @Published var wbKelvin: Float?
+    @Published var wbTint: Float = 0
+    @Published var manualFocus = false
+    @Published var lensPosition: Float = 0.5
+    @Published var macroAuto = true
+    @Published var macroSupported = false
+    @Published var manualFocusSupported = false
+    @Published var processZero = false
+    @Published var hud: HUDItem?
+    @Published var readout = DeviceReadout()
+    @Published var showLooks = false
+    private var liveLookParams: DevelopParams?
+    private var readoutTask: Task<Void, Never>?
+
+    var liveVisible: Bool { liveLookParams != nil || zebras || peaking }
 
     private var lastRecord: EditRecord?
     private var focusToken = 0
@@ -57,6 +93,100 @@ final class CameraModel: ObservableObject {
         started = true
         configure(position: .back)
         service.start()
+        wireLive()
+    }
+
+    private func wireLive() {
+        let pipeline = self.pipeline
+        service.onFrame = { pb in pipeline.handle(pb) }
+        pipeline.onImage = { [weak self] main, loupe in
+            self?.sink.main?.show(main)
+            self?.sink.loupe?.show(loupe)
+        }
+        pipeline.onHistogram = { [weak self] h in
+            Task { @MainActor in self?.histogram = h }
+        }
+        UIDevice.current.isBatteryMonitoringEnabled = true
+        readoutTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                guard let self else { return }
+                if self.hud != nil { self.refreshReadout() }
+            }
+        }
+    }
+
+    func refreshReadout() {
+        guard var r = service.readout() else { return }
+        let level = UIDevice.current.batteryLevel
+        r.battery = level < 0 ? -1 : Int((level * 100).rounded())
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: r.thermal = L("tech.thermal.nominal")
+        case .fair: r.thermal = L("tech.thermal.fair")
+        case .serious: r.thermal = L("tech.thermal.serious")
+        case .critical: r.thermal = L("tech.thermal.critical")
+        @unknown default: r.thermal = "—"
+        }
+        readout = r
+    }
+
+    func pushLive() {
+        var s = LivePipeline.Settings()
+        s.look = liveLookParams
+        s.zebras = zebras
+        s.peaking = peaking
+        s.loupe = loupe
+        s.loupePoint = loupePoint
+        s.histogram = showHistogram
+        pipeline.update(s)
+        if !liveVisible { sink.main?.show(nil) }
+        if !loupe { sink.loupe?.show(nil) }
+        if !showHistogram { histogram = .empty }
+    }
+
+    // MARK: - Cámara Pro
+
+    /// Look o preset aplicado en vivo; al disparar, la foto queda con ese look como edición (no destructiva).
+    func setLiveLook(name: String?, params: DevelopParams?) {
+        liveLookName = name
+        liveLookParams = params
+        pushLive()
+    }
+
+    func toggleGuide(_ g: GuideStyle) {
+        if guides.contains(g) { guides.remove(g) } else { guides.insert(g) }
+    }
+
+    func setWB(_ kelvin: Float?) {
+        wbKelvin = kelvin
+        service.setWhiteBalance(kelvin: kelvin, tint: wbTint)
+    }
+
+    func setTint(_ tint: Float) {
+        wbTint = tint
+        if let k = wbKelvin { service.setWhiteBalance(kelvin: k, tint: tint) }
+    }
+
+    func toggleManualFocus() {
+        guard manualFocusSupported else { notify(L("toast.noManualFocus")); return }
+        manualFocus.toggle()
+        service.setLensPosition(manualFocus ? lensPosition : nil)
+    }
+
+    func setLensPosition(_ p: Float) {
+        lensPosition = p
+        if manualFocus { service.setLensPosition(p) }
+    }
+
+    func toggleMacro() {
+        guard macroSupported else { notify(L("toast.noMacro")); return }
+        macroAuto.toggle()
+        service.setMacroAuto(macroAuto)
+    }
+
+    func selectHUD(_ item: HUDItem) {
+        hud = hud == item ? nil : item
+        if hud != nil { refreshReadout() }
     }
 
     func scenePhaseChanged(_ phase: ScenePhase) {
@@ -78,6 +208,11 @@ final class CameraModel: ObservableObject {
         iso = min(max(iso, caps.minISO), caps.maxISO)
         if !caps.hasFlash { flash = .off }
         if !caps.supportsRAW { rawEnabled = false }
+        wbKelvin = nil
+        manualFocus = false
+        macroSupported = service.macroSupported
+        manualFocusSupported = service.supportsManualFocus
+        macroAuto = true
     }
 
     // MARK: - Controles
@@ -114,6 +249,13 @@ final class CameraModel: ObservableObject {
         let devicePoint = layer.captureDevicePointConverted(fromLayerPoint: location)
         service.focus(at: devicePoint)
         focusPoint = location
+        if let layer = service.previewLayer, layer.bounds.width > 0, layer.bounds.height > 0 {
+            // El visor recorta (aspectFill) el fotograma 3:4: se vuelve a las coordenadas del fotograma completo.
+            let f: CGFloat = 0.75, r = ratio.value
+            var x = location.x / layer.bounds.width, y = location.y / layer.bounds.height
+            if r > f { y = 0.5 + (y - 0.5) * (f / r) } else if r < f { x = 0.5 + (x - 0.5) * (r / f) }
+            loupePoint = CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
+        }
         focusToken += 1
         let token = focusToken
         Task {
@@ -156,7 +298,8 @@ final class CameraModel: ObservableObject {
         guard !isCapturing else { return }
         isCapturing = true
         let wantsRAW = rawEnabled && caps.supportsRAW
-        service.capture(flash: flash.avMode, raw: wantsRAW, ratio: ratio.value) { [weak self] result in
+        service.capture(flash: flash.avMode, raw: wantsRAW, processZero: processZero, ratio: ratio.value,
+                        look: liveLookParams) { [weak self] result in
             Task { @MainActor in
                 guard let self else { return }
                 self.isCapturing = false

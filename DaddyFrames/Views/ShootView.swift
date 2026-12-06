@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 
 struct ShootView: View {
     @StateObject private var model = CameraModel()
+    @AppStorage(SettingsKey.proMode) private var pro = false
     @Environment(\.scenePhase) private var scenePhase
 
     private static let importTypes: [UTType] = {
@@ -29,6 +30,9 @@ struct ShootView: View {
         .helpHost()
         .onAppear { TipCenter.shared.request("last") }
         .sheet(isPresented: $model.showSettings) { SettingsView() }
+        .sheet(isPresented: $model.showLooks) {
+            LookPickerSheet(model: model).presentationDetents([.medium, .large])
+        }
         .fileImporter(isPresented: $model.showFileImporter, allowedContentTypes: Self.importTypes) { result in
             if case .success(let url) = result { model.importFile(url) }
         }
@@ -50,6 +54,7 @@ struct ShootView: View {
     private var content: some View {
         VStack(spacing: 0) {
             TopBar(model: model)
+            ProToolsRow(model: model)
             viewfinder
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             BottomBar(model: model)
@@ -70,7 +75,30 @@ struct ShootView: View {
     private var viewfinder: some View {
         ZStack {
             CameraPreview(service: model.service)
-            if model.showGrid { GridOverlay() }
+            LiveLayer(sink: model.sink).allowsHitTesting(false)
+            GuidesOverlay(guides: model.guides, level: model.level)
+            if pro { VStack { ProHUD(model: model); Spacer() }.frame(maxWidth: .infinity) }
+            if model.showHistogram && pro {
+                VStack { Spacer(); HStack { HistogramView(hist: model.histogram); Spacer() }.padding(8).padding(.bottom, 22) }
+            }
+            if pro && model.hud != nil {
+                VStack { Spacer(); HUDStrip(model: model).padding(.bottom, 26) }
+            }
+            if model.loupe && pro {
+                VStack {
+                    HStack {
+                        Spacer()
+                        LiveLayer(sink: model.sink, isLoupe: true)
+                            .frame(width: 110, height: 110)
+                            .clipShape(Circle())
+                            .overlay(Circle().stroke(Theme.amber, lineWidth: 1.5))
+                            .padding(8)
+                            .padding(.top, 36)
+                    }
+                    Spacer()
+                }
+                .allowsHitTesting(false)
+            }
             if let p = model.focusPoint {
                 FocusSquare().position(p).id("\(p.x)-\(p.y)")
             }

@@ -33,6 +33,15 @@ final class DevelopEngine: @unchecked Sendable {
         self.info = PhotoInfo.read(from: original, fallbackDate: fallbackDate)
     }
 
+    /// Motor para el visor en vivo: no tiene foto original, solo procesa fotogramas con `process`.
+    init(live seed: Double) {
+        self.original = Data()
+        self.seed = seed
+        self.previewSource = CIImage.empty()
+        self.thumbSource = nil
+        self.info = PhotoInfo()
+    }
+
     static func downsampled(_ data: Data, maxSide: Int) -> CIImage? {
         guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
         let opts: [CFString: Any] = [

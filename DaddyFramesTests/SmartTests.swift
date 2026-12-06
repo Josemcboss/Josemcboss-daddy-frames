@@ -374,3 +374,71 @@ final class SmartTests: XCTestCase {
         XCTAssertGreaterThan(AutoAnalysis.adaptiveDelta(for: st)[P.exposure] ?? 0, 0.2)
     }
 }
+
+final class ProTests: XCTestCase {
+    func testGuideSegments() {
+        let size = CGSize(width: 300, height: 400)
+        XCTAssertEqual(GuideStyle.segments(.thirds, in: size).count, 4)
+        let golden = GuideStyle.segments(.golden, in: size)
+        XCTAssertEqual(golden[0].0.x, 300 * 0.381966, accuracy: 0.01)
+        // Rabatment vertical: cuadrados de lado = ancho
+        let rab = GuideStyle.segments(.rabatment, in: size)
+        XCTAssertEqual(rab[0].0.y, 300, accuracy: 0.01)
+        XCTAssertEqual(rab[1].0.y, 100, accuracy: 0.01)
+        let land = GuideStyle.segments(.rabatment, in: CGSize(width: 400, height: 300))
+        XCTAssertEqual(land[0].0.x, 300, accuracy: 0.01)
+        XCTAssertEqual(GuideStyle.segments(.center, in: size).count, 2)
+        XCTAssertTrue(GuideStyle.segments(.horizon, in: size).isEmpty)
+    }
+
+    func testHistogramPutsLightAtTheRightPlace() {
+        let n = 50
+        var px = [UInt8](repeating: 255, count: n * 4)
+        for i in 0..<n { px[i * 4] = 255; px[i * 4 + 1] = 255; px[i * 4 + 2] = 255 }
+        let h = Histogram.compute(rgba: px, count: n)
+        XCTAssertEqual(h.luma.count, Histogram.bins)
+        XCTAssertEqual(h.luma.last, 1)
+        XCTAssertEqual(h.luma.first, 0)
+        XCTAssertEqual(Histogram.compute(rgba: [], count: 0), .empty)
+    }
+
+    func testRollAngle() {
+        XCTAssertEqual(LevelMonitor.roll(gx: 0, gy: -1), 0, accuracy: 0.001)
+        XCTAssertEqual(LevelMonitor.roll(gx: 1, gy: 0), 90, accuracy: 0.001)
+        XCTAssertGreaterThan(LevelMonitor.roll(gx: 0.1, gy: -0.99), 0)
+    }
+
+    func testZebrasAndPeakingKeepTheFrameSize() {
+        let ext = CGRect(x: 0, y: 0, width: 64, height: 48)
+        let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: ext)
+        XCTAssertEqual(LivePipeline.zebras(white, ext: ext).extent, ext)
+        XCTAssertEqual(LivePipeline.peaking(white, source: white, ext: ext).extent, ext)
+    }
+
+    func testLiveEngineAppliesALook() {
+        let engine = DevelopEngine(live: 0.3)
+        let ext = CGRect(x: 0, y: 0, width: 32, height: 32)
+        let img = CIImage(color: CIColor(red: 0.5, green: 0.5, blue: 0.5)).cropped(to: ext)
+        var p = DevelopParams()
+        p[P.exposure] = 1
+        XCTAssertEqual(engine.process(img, p, geometry: false).extent, ext)
+    }
+
+    func testCreateEditKeepsLookParams() throws {
+        var p = DevelopParams()
+        p[P.exposure] = 0.4
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let img = UIGraphicsImageRenderer(size: CGSize(width: 40, height: 30), format: format).image { c in
+            UIColor.gray.setFill(); c.fill(CGRect(x: 0, y: 0, width: 40, height: 30))
+        }
+        let rec = try XCTUnwrap(EditStore.create(original: try XCTUnwrap(img.jpegData(compressionQuality: 0.9)), raw: nil, params: p))
+        XCTAssertEqual(rec.params[P.exposure], 0.4)
+        EditStore.delete(rec)
+    }
+
+    func testWhiteBalancePresets() {
+        XCTAssertNil(WBPreset.all.first?.kelvin)
+        XCTAssertTrue(WBPreset.all.dropFirst().allSatisfy { ($0.kelvin ?? 0) >= WBPreset.minKelvin && ($0.kelvin ?? 0) <= WBPreset.maxKelvin })
+    }
+}
