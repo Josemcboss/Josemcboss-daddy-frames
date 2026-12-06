@@ -177,6 +177,7 @@ enum CRSMapper {
 
         let blending = raw.num("ColorGradeBlending") ?? 50
         let balance = raw.num("ColorGradeBalance") ?? raw.num("SplitToningBalance") ?? 0
-        if blending != 50 || balance != 0 { out.warnings.append(gradingWarning) }
+        let usesGrading = ["s", "m", "h"].contains { (out.values[P.grade($0, "sat")] ?? 0) > 0 }
+        if usesGrading && (blending != 50 || balance != 0) { out.warnings.append(gradingWarning) }
     }
 }

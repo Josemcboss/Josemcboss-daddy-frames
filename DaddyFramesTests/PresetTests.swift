@@ -78,7 +78,8 @@ final class PresetTests: XCTestCase {
         // La temperatura absoluta (de la foto original) se ignora
         XCTAssertNil(r.values[P.temp])
         XCTAssertNil(r.values[P.tint])
-        XCTAssertTrue(r.warnings.filter { $0 == CRSMapper.gradingWarning }.count == 1)
+        // mono_old no usa color grading, aunque traiga Blending/Balance: sin aviso
+        XCTAssertFalse(r.warnings.contains(CRSMapper.gradingWarning))
         XCTAssertTrue(r.warnings.contains(CRSMapper.gradingWarning))
         XCTAssertEqual(r.curves["r"]?.count, 3)
         let master = try XCTUnwrap(r.curves["rgb"])
