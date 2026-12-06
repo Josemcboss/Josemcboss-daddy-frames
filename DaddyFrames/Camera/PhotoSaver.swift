@@ -16,12 +16,12 @@ enum PhotoSaver {
                 request.addResource(with: .photo, data: processed, options: nil)
                 if let raw {
                     let options = PHAssetResourceCreationOptions()
-                    options.uniformTypeIdentifier = UTType.dng.identifier
+                    options.uniformTypeIdentifier = "com.adobe.raw-image"
                     request.addResource(with: .alternatePhoto, data: raw, options: options)
                 }
             } else if let raw {
                 let options = PHAssetResourceCreationOptions()
-                options.uniformTypeIdentifier = UTType.dng.identifier
+                options.uniformTypeIdentifier = "com.adobe.raw-image"
                 request.addResource(with: .photo, data: raw, options: options)
             }
         }
