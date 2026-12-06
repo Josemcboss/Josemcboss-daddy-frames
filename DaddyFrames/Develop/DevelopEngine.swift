@@ -174,22 +174,28 @@ final class DevelopEngine: @unchecked Sendable {
     // MARK: - Detalle
 
     /// Positivo: máscara de enfoque con ese radio. Negativo: suaviza mezclando una copia desenfocada.
-    private func detail(_ img: CIImage, amount: Double, radius: Double, ext: CGRect) -> CIImage {
+    /// Se hace en espacio gamma (como Lightroom): en luz lineal el desenfoque y el enfoque
+    /// crean halos y brillos exagerados alrededor de las luces.
+    private func detail(_ input: CIImage, amount: Double, radius: Double, ext: CGRect) -> CIImage {
+        let img = input.applyingFilter("CILinearToSRGBToneCurve")
+        var result: CIImage
         if amount > 0 {
             let f = CIFilter.unsharpMask()
             f.inputImage = img
             f.radius = Float(max(radius, 0.5))
             f.intensity = Float(min(amount, 1) * 0.9)
-            return (f.outputImage ?? img).cropped(to: ext)
+            result = (f.outputImage ?? img).cropped(to: ext)
+        } else {
+            let blur = CIFilter.gaussianBlur()
+            blur.inputImage = img.clampedToExtent()
+            blur.radius = Float(max(radius * 0.5, 0.5))
+            guard let blurred = blur.outputImage?.cropped(to: ext) else { return input }
+            let faded = blurred.applyingFilter("CIColorMatrix", parameters: [
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(min(-amount, 1)))
+            ])
+            result = faded.composited(over: img).cropped(to: ext)
         }
-        let blur = CIFilter.gaussianBlur()
-        blur.inputImage = img.clampedToExtent()
-        blur.radius = Float(max(radius * 0.5, 0.5))
-        guard let blurred = blur.outputImage?.cropped(to: ext) else { return img }
-        let faded = blurred.applyingFilter("CIColorMatrix", parameters: [
-            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(min(-amount, 1)))
-        ])
-        return faded.composited(over: img).cropped(to: ext)
+        return result.applyingFilter("CISRGBToneCurveToLinear")
     }
 
     // MARK: - Efectos
