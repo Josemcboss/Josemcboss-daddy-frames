@@ -48,6 +48,6 @@ enum PresetMerge {
         var curves: [String: [CurvePoint]] = [:]
         for (k, v) in params.curves where v != CurveMath.identity { curves[k] = v }
         return PresetRecord(id: UUID().uuidString, name: name, collection: "Mis presets", favorite: false,
-                            values: params.values, curves: curves, warnings: [], source: "propio", created: Date())
+                            values: params.values.filter { !P.finishKeys.contains($0.key) }, curves: curves, warnings: [], source: "propio", created: Date())
     }
 }
