@@ -499,3 +499,73 @@ final class VideoTests: XCTestCase {
         XCTAssertEqual(back, c)
     }
 }
+
+final class FindTests: XCTestCase {
+    func testFrameMapRoundTrip() {
+        let p = CGPoint(x: 0.3, y: 0.7)
+        for view in [CGFloat(0.75), 0.8, 1, 9.0 / 16.0, 16.0 / 9.0] {
+            let there = FrameMap.toView(p, frame: 0.75, view: view)
+            let back = FrameMap.toFrame(there, frame: 0.75, view: view)
+            XCTAssertEqual(back.x, p.x, accuracy: 1e-9)
+            XCTAssertEqual(back.y, p.y, accuracy: 1e-9)
+        }
+        let same = FrameMap.toView(p, frame: 0.75, view: 0.75)
+        XCTAssertEqual(same.x, 0.3, accuracy: 1e-9)
+    }
+
+    func testGuidanceDirections() {
+        let target = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+        XCTAssertEqual(Guidance.compute(subject: target, target: target), .aligned)
+        // Sujeto a la derecha del marco → mover el teléfono a la derecha.
+        XCTAssertEqual(Guidance.compute(subject: target.offsetBy(dx: 0.2, dy: 0), target: target), .moveRight)
+        XCTAssertEqual(Guidance.compute(subject: target.offsetBy(dx: -0.2, dy: 0), target: target), .moveLeft)
+        // Sujeto más abajo → inclinar hacia abajo.
+        XCTAssertEqual(Guidance.compute(subject: target.offsetBy(dx: 0, dy: 0.2), target: target), .tiltDown)
+        XCTAssertEqual(Guidance.compute(subject: target.offsetBy(dx: 0, dy: -0.2), target: target), .tiltUp)
+        let big = CGRect(x: 0.2, y: 0.2, width: 0.6, height: 0.6)
+        XCTAssertEqual(Guidance.compute(subject: big, target: target), .zoomOut)
+        let small = CGRect(x: 0.4, y: 0.4, width: 0.2, height: 0.2)
+        XCTAssertEqual(Guidance.compute(subject: small, target: target), .zoomIn)
+    }
+
+    func testGuidanceHysteresis() {
+        let target = CGRect(x: 0.3, y: 0.3, width: 0.4, height: 0.4)
+        let nudged = target.offsetBy(dx: 0.065, dy: 0)
+        XCTAssertEqual(Guidance.compute(subject: nudged, target: target), .moveRight)
+        XCTAssertEqual(Guidance.compute(subject: nudged, target: target, slack: 1.5), .aligned)
+    }
+
+    func testAutoTargetStaysInsideAndKeepsThirds() {
+        let subject = CGRect(x: 0.45, y: 0.2, width: 0.2, height: 0.5)
+        let s = AutoTarget.suggest(subject: subject, previous: nil)
+        XCTAssertGreaterThanOrEqual(s.rect.minX, 0)
+        XCTAssertLessThanOrEqual(s.rect.maxX, 1)
+        XCTAssertGreaterThanOrEqual(s.rect.minY, 0)
+        XCTAssertLessThanOrEqual(s.rect.maxY, 1)
+        XCTAssertEqual(s.rect.midX, s.choice.xIndex == 0 ? 1.0 / 3.0 : 2.0 / 3.0, accuracy: 0.05)
+        let giant = AutoTarget.suggest(subject: CGRect(x: 0, y: 0, width: 1, height: 1), previous: nil)
+        XCTAssertLessThanOrEqual(giant.rect.width, 0.81)
+        XCTAssertLessThanOrEqual(giant.rect.height, 0.73)
+    }
+
+    func testAutoTargetHysteresis() {
+        // Sujeto casi a medias entre 1/3 y 2/3: se queda en el punto anterior.
+        let subject = CGRect(x: 0.45, y: 0.3, width: 0.1, height: 0.2)   // centro x = 0.5
+        let keep = AutoTarget.suggest(subject: subject, previous: .init(xIndex: 1, yIndex: 0))
+        XCTAssertEqual(keep.choice.xIndex, 1)
+        let move = AutoTarget.suggest(subject: CGRect(x: 0.05, y: 0.3, width: 0.1, height: 0.2), previous: .init(xIndex: 1, yIndex: 0))
+        XCTAssertEqual(move.choice.xIndex, 0)
+    }
+
+    func testSubjectBox() {
+        let face = CGRect(x: 0.4, y: 0.1, width: 0.1, height: 0.1)
+        let box = SubjectBox.fromFace(face)
+        XCTAssertGreaterThan(box.height, face.height * 2)
+        XCTAssertTrue(CGRect(x: 0, y: 0, width: 1, height: 1).contains(box))
+        let flipped = SubjectBox.flip(CGRect(x: 0.1, y: 0.1, width: 0.2, height: 0.3))
+        XCTAssertEqual(flipped.minY, 0.6, accuracy: 1e-9)
+        let c = SubjectBox.clamp(CGRect(x: 0.95, y: 0.95, width: 0.4, height: 0.01))
+        XCTAssertLessThanOrEqual(c.maxX, 1.0000001)
+        XCTAssertGreaterThanOrEqual(c.height, 0.08)
+    }
+}
