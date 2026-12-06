@@ -1,0 +1,167 @@
+import AVFoundation
+import SwiftUI
+
+@MainActor
+final class CameraModel: ObservableObject {
+    let service = CameraService()
+
+    @Published var authorization: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
+    @Published var caps = CameraCapabilities()
+    @Published var ratio: FrameRatio = .r34
+    @Published var flash: FlashSetting = .off
+    @Published var showGrid = true
+    @Published var zoomFactor: CGFloat = 1
+    @Published var ev: Float = 0
+    @Published var manualMode = false
+    @Published var shutterSlider: Double = 0.5   // 0 = más rápido ... 1 = más lento (escala logarítmica)
+    @Published var iso: Float = 100
+    @Published var rawEnabled = false
+    @Published var isCapturing = false
+    @Published var toast: String?
+    @Published var focusPoint: CGPoint?
+
+    private var focusToken = 0
+    private var pinchBase: CGFloat?
+    private var started = false
+
+    var displayZoom: CGFloat { zoomFactor / max(caps.baseFactor, 0.01) }
+
+    var shutterSeconds: Double {
+        caps.minDuration * pow(caps.maxDuration / caps.minDuration, shutterSlider)
+    }
+
+    var shutterLabel: String {
+        let s = shutterSeconds
+        if s >= 0.5 { return String(format: "%.1f s", s) }
+        return "1/\(Int((1 / s).rounded()))"
+    }
+
+    // MARK: - Ciclo de vida
+
+    func start() async {
+        var status = AVCaptureDevice.authorizationStatus(for: .video)
+        if status == .notDetermined {
+            _ = await AVCaptureDevice.requestAccess(for: .video)
+            status = AVCaptureDevice.authorizationStatus(for: .video)
+        }
+        authorization = status
+        guard status == .authorized, !started else { return }
+        started = true
+        configure(position: .back)
+        service.start()
+    }
+
+    func scenePhaseChanged(_ phase: ScenePhase) {
+        guard authorization == .authorized, started else { return }
+        if phase == .active { service.start() } else { service.stop() }
+    }
+
+    private func configure(position: AVCaptureDevice.Position) {
+        service.configure(position: position) { [weak self] caps in
+            Task { @MainActor in self?.apply(caps) }
+        }
+    }
+
+    private func apply(_ caps: CameraCapabilities) {
+        self.caps = caps
+        zoomFactor = caps.baseFactor
+        ev = 0
+        manualMode = false
+        iso = min(max(iso, caps.minISO), caps.maxISO)
+        if !caps.hasFlash { flash = .off }
+        if !caps.supportsRAW { rawEnabled = false }
+    }
+
+    // MARK: - Controles
+
+    func flipCamera() {
+        configure(position: caps.position == .back ? .front : .back)
+    }
+
+    func cycleFlash() { flash = flash.next }
+
+    func setZoom(_ factor: CGFloat) {
+        let c = min(max(factor, caps.minZoom), caps.maxZoom)
+        zoomFactor = c
+        service.setZoom(c, animated: false)
+    }
+
+    func selectLens(_ stop: LensStop) {
+        let c = min(max(stop.deviceFactor, caps.minZoom), caps.maxZoom)
+        zoomFactor = c
+        service.setZoom(c, animated: true)
+    }
+
+    func pinchChanged(_ magnification: CGFloat) {
+        if pinchBase == nil { pinchBase = zoomFactor }
+        setZoom((pinchBase ?? zoomFactor) * magnification)
+    }
+
+    func pinchEnded() { pinchBase = nil }
+
+    func focus(at location: CGPoint) {
+        guard let layer = service.previewLayer else { return }
+        let devicePoint = layer.captureDevicePointConverted(fromLayerPoint: location)
+        service.focus(at: devicePoint)
+        focusPoint = location
+        focusToken += 1
+        let token = focusToken
+        Task {
+            try? await Task.sleep(nanoseconds: 1_300_000_000)
+            if token == focusToken { focusPoint = nil }
+        }
+    }
+
+    func setEV(_ value: Float) {
+        ev = value
+        service.setExposureBias(value)
+    }
+
+    func toggleManual() {
+        if manualMode {
+            manualMode = false
+            service.exitManual()
+            service.setExposureBias(ev)
+        } else {
+            manualMode = true
+            service.enterManual { [weak self] duration, iso in
+                Task { @MainActor in
+                    guard let self else { return }
+                    let d = min(max(duration, self.caps.minDuration), self.caps.maxDuration)
+                    self.shutterSlider = log(d / self.caps.minDuration) / log(self.caps.maxDuration / self.caps.minDuration)
+                    self.iso = min(max(iso, self.caps.minISO), self.caps.maxISO)
+                }
+            }
+        }
+    }
+
+    func manualChanged() {
+        service.setManual(duration: shutterSeconds, iso: iso)
+    }
+
+    // MARK: - Captura
+
+    func capture() {
+        guard !isCapturing else { return }
+        isCapturing = true
+        let wantsRAW = rawEnabled && caps.supportsRAW
+        service.capture(flash: flash.avMode, raw: wantsRAW, ratio: ratio.value) { [weak self] result in
+            Task { @MainActor in
+                guard let self else { return }
+                self.isCapturing = false
+                switch result {
+                case .success: self.showToast(wantsRAW ? "Foto + RAW guardados" : "Foto guardada")
+                case .failure(let error): self.showToast(error.localizedDescription)
+                }
+            }
+        }
+    }
+
+    private func showToast(_ text: String) {
+        toast = text
+        Task {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            if toast == text { toast = nil }
+        }
+    }
+}
