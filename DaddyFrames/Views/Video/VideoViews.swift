@@ -99,7 +99,7 @@ struct RecordButton: View {
     var body: some View {
         Button { model.toggleRecord() } label: {
             ZStack {
-                Circle().stroke(.white, lineWidth: 3).frame(width: 74, height: 74)
+                ShutterRing(find: model.find)
                 RoundedRectangle(cornerRadius: model.isRecording ? 6 : 30)
                     .fill(Color.red)
                     .frame(width: model.isRecording ? 30 : 60, height: model.isRecording ? 30 : 60)

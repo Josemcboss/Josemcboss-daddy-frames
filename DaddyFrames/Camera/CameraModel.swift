@@ -8,7 +8,7 @@ final class CameraModel: ObservableObject {
 
     @Published var authorization: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @Published var caps = CameraCapabilities()
-    @Published var ratio: FrameRatio = .r34
+    @Published var ratio: FrameRatio = .r34 { didSet { syncFind() } }
     @Published var flash: FlashSetting = .off
     /// Guías de composición visibles (tercios por defecto).
     @Published var guides: Set<GuideStyle> = [.thirds] {
@@ -36,6 +36,7 @@ final class CameraModel: ObservableObject {
     @Published var showFileImporter = false
 
     // Cámara Pro
+    let find = FindModel()
     let pipeline = LivePipeline()
     let sink = LiveSink()
     let level = LevelMonitor()
@@ -60,8 +61,8 @@ final class CameraModel: ObservableObject {
     private var liveLookParams: DevelopParams?
 
     // Video
-    @Published var videoMode = false
-    @Published var videoSettings = VideoSettings.load() { didSet { videoSettings.save() } }
+    @Published var videoMode = false { didSet { syncFind() } }
+    @Published var videoSettings = VideoSettings.load() { didSet { videoSettings.save(); syncFind() } }
     @Published var videoCaps = VideoCaps()
     @Published var isRecording = false
     @Published var recStatus = RecStatus()
@@ -117,7 +118,9 @@ final class CameraModel: ObservableObject {
 
     private func wireLive() {
         let pipeline = self.pipeline
-        service.onFrame = { pb in pipeline.handle(pb) }
+        let finder = find.engine
+        service.onFrame = { pb in pipeline.handle(pb); finder.handle(pb) }
+        syncFind()
         pipeline.onImage = { [weak self] main, loupe in
             self?.sink.main?.show(main)
             self?.sink.loupe?.show(loupe)
@@ -133,6 +136,11 @@ final class CameraModel: ObservableObject {
                 if self.hud != nil { self.refreshReadout() }
             }
         }
+    }
+
+    /// Le dice a Find the Shot qué proporción tiene el visor y el fotograma de la cámara.
+    func syncFind() {
+        find.update(frameAspect: videoMode ? viewRatio : 0.75, viewRatio: viewRatio)
     }
 
     func refreshReadout() {
