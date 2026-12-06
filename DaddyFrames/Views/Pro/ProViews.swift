@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 // MARK: - Capas en vivo
 
@@ -129,9 +130,11 @@ struct ProToolsRow: View {
                     chipLabel(L("tools.guides"), icon: "square.grid.3x3", on: model.guides.count > (model.guides.contains(.thirds) ? 1 : 0))
                 }
                 .helpBadge("guides")
+                if !model.videoMode {
                 chip(L("tools.natural"), icon: "leaf", on: model.processZero, help: "processZero") {
                     model.processZero.toggle()
                     model.notify(L(model.processZero ? "toast.naturalOn" : "toast.naturalOff"))
+                }
                 }
                 if pro {
                     chip(L("tools.hist"), icon: "chart.bar.fill", on: model.showHistogram, help: "histogram") { model.showHistogram.toggle() }
@@ -323,12 +326,29 @@ struct LookPickerSheet: View {
     @ObservedObject var model: CameraModel
     @ObservedObject private var library = PresetLibrary.shared
     @Environment(\.dismiss) private var dismiss
+    @State private var lutNames = LUTStore.names()
+    @State private var showLUTImporter = false
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     Button(L("look.none")) { pick(nil, nil) }
+                }
+                Section(L("lut.section")) {
+                    Button(L("lut.import")) { showLUTImporter = true }
+                    if model.liveLUTName != nil {
+                        Button(L("lut.remove")) { model.setLUT(nil); dismiss() }
+                        VStack(alignment: .leading) {
+                            Text("\(L("presets.amount")) \(Int(model.lutAmount * 100))%").font(.system(size: 11, design: .monospaced))
+                            Slider(value: $model.lutAmount, in: 0...1).tint(Theme.amber)
+                        }
+                    }
+                    ForEach(lutNames, id: \.self) { n in
+                        Button { model.setLUT(n); dismiss() } label: {
+                            Label(n, systemImage: model.liveLUTName == n ? "checkmark" : "cube")
+                        }
+                    }
                 }
                 Section(L("look.films")) {
                     ForEach(FilmLooks.all.filter { $0.id != "none" }) { look in
@@ -349,6 +369,9 @@ struct LookPickerSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { Button(L("settings.close")) { dismiss() } } }
             .foregroundStyle(Color.white)
+            .fileImporter(isPresented: $showLUTImporter, allowedContentTypes: [.data]) { result in
+                if case .success(let url) = result { model.importLUT(url); lutNames = LUTStore.names(); dismiss() }
+            }
         }
         .tint(Theme.amber)
         .preferredColorScheme(.dark)

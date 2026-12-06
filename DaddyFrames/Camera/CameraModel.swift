@@ -58,14 +58,33 @@ final class CameraModel: ObservableObject {
     @Published var readout = DeviceReadout()
     @Published var showLooks = false
     private var liveLookParams: DevelopParams?
+
+    // Video
+    @Published var videoMode = false
+    @Published var videoSettings = VideoSettings.load() { didSet { videoSettings.save() } }
+    @Published var videoCaps = VideoCaps()
+    @Published var isRecording = false
+    @Published var recStatus = RecStatus()
+    @Published var hudVisible = true
+    @Published var showMedia = false
+    @Published var liveLUTName: String?
+    @Published var lutAmount = 1.0 { didSet { pushLive() } }
+    private var liveLUT: CubeLUT?
+    private var statusTask: Task<Void, Never>?
     private var readoutTask: Task<Void, Never>?
 
-    var liveVisible: Bool { liveLookParams != nil || zebras || peaking }
+    var liveVisible: Bool { liveLookParams != nil || liveLUT != nil || zebras || peaking }
 
     private var lastRecord: EditRecord?
     private var focusToken = 0
     private var pinchBase: CGFloat?
     private var started = false
+
+    /// Proporción (ancho/alto) del visor: la foto usa la relación elegida; el video 16:9 (o 9:16).
+    var viewRatio: CGFloat {
+        guard videoMode else { return ratio.value }
+        return videoSettings.landscape ? 16.0 / 9.0 : 9.0 / 16.0
+    }
 
     var displayZoom: CGFloat { zoomFactor / max(caps.baseFactor, 0.01) }
 
@@ -133,6 +152,8 @@ final class CameraModel: ObservableObject {
     func pushLive() {
         var s = LivePipeline.Settings()
         s.look = liveLookParams
+        s.lut = liveLUT
+        s.lutAmount = lutAmount
         s.zebras = zebras
         s.peaking = peaking
         s.loupe = loupe
@@ -218,6 +239,7 @@ final class CameraModel: ObservableObject {
     // MARK: - Controles
 
     func flipCamera() {
+        if videoMode { notify(L("video.noFlip")); return }
         configure(position: caps.position == .back ? .front : .back)
     }
 
@@ -251,7 +273,7 @@ final class CameraModel: ObservableObject {
         focusPoint = location
         if let layer = service.previewLayer, layer.bounds.width > 0, layer.bounds.height > 0 {
             // El visor recorta (aspectFill) el fotograma 3:4: se vuelve a las coordenadas del fotograma completo.
-            let f: CGFloat = 0.75, r = ratio.value
+            let f: CGFloat = videoMode ? viewRatio : 0.75, r = viewRatio
             var x = location.x / layer.bounds.width, y = location.y / layer.bounds.height
             if r > f { y = 0.5 + (y - 0.5) * (f / r) } else if r < f { x = 0.5 + (x - 0.5) * (r / f) }
             loupePoint = CGPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
@@ -283,18 +305,153 @@ final class CameraModel: ObservableObject {
                     let slider = log(d / self.caps.minDuration) / log(self.caps.maxDuration / self.caps.minDuration)
                     self.shutterSlider = slider.isFinite ? min(max(slider, 0), 1) : 0.5
                     self.iso = min(max(iso, self.caps.minISO), self.caps.maxISO)
+                    if self.videoMode { self.manualChanged() }
                 }
             }
         }
     }
 
     func manualChanged() {
-        service.setManual(duration: shutterSeconds, iso: iso)
+        if videoMode {
+            service.setShutterAngle(videoSettings, iso: iso)
+        } else {
+            service.setManual(duration: shutterSeconds, iso: iso)
+        }
+    }
+
+    // MARK: - Video
+
+    func setVideoMode(_ on: Bool) {
+        guard on != videoMode, !isRecording else { return }
+        if on {
+            Task {
+                if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+                    _ = await AVCaptureDevice.requestAccess(for: .audio)
+                }
+                if AVCaptureDevice.authorizationStatus(for: .audio) != .authorized { notify(L("video.noMic")) }
+                videoMode = true
+                manualMode = false
+                service.exitManual()
+                service.setVideoMode(true, settings: videoSettings) { [weak self] vc in
+                    Task { @MainActor in self?.applyVideoCaps(vc) }
+                }
+                startStatusLoop()
+            }
+        } else {
+            videoMode = false
+            manualMode = false
+            statusTask?.cancel()
+            service.setVideoMode(false, settings: videoSettings) { _ in }
+            configure(position: caps.position)
+        }
+    }
+
+    private func applyVideoCaps(_ vc: VideoCaps) {
+        videoCaps = vc
+        var s = videoSettings
+        if !vc.heights.contains(s.height) { s.height = vc.heights.first ?? 1080 }
+        let fpsList = vc.fps(for: s.height)
+        if !fpsList.contains(s.fps), let f = fpsList.contains(30) ? 30 : fpsList.first { s.fps = f }
+        if !vc.codecs.contains(s.codec) { s.codec = vc.codecs.contains(.hevc) ? .hevc : .h264 }
+        if s != videoSettings {
+            videoSettings = s
+            service.updateVideo(s) { [weak self] v in Task { @MainActor in self?.videoCaps = v } }
+        }
+        zoomFactor = caps.baseFactor
+        manualMode = false
+        service.setWhiteBalance(kelvin: wbKelvin, tint: wbTint)
+    }
+
+    /// Cambia un ajuste de video y vuelve a configurar la cámara.
+    func changeVideo(_ edit: (inout VideoSettings) -> Void) {
+        guard !isRecording else { notify(L("video.busy")); return }
+        var s = videoSettings
+        edit(&s)
+        // Una resolución nueva puede no admitir los fps actuales.
+        let fpsList = videoCaps.fps(for: s.height)
+        if !fpsList.isEmpty, !fpsList.contains(s.fps) {
+            s.fps = fpsList.contains(30) ? 30 : (fpsList.first ?? s.fps)
+        }
+        videoSettings = s
+        manualMode = false
+        service.updateVideo(s) { [weak self] v in Task { @MainActor in self?.videoCaps = v } }
+    }
+
+    func selectMic(_ id: String) {
+        service.selectMic(id)
+        videoCaps.selectedMic = id
+    }
+
+    func toggleRecord() {
+        guard videoMode else { return }
+        if isRecording {
+            service.stopRecording()
+            return
+        }
+        if ClipStore.freeSpaceGB() < 0.5 { notify(L("video.noSpace")); return }
+        isRecording = true
+        let settings = videoSettings
+        let look = liveLookParams ?? DevelopParams()
+        let lutName = liveLUTName
+        let amount = lutAmount
+        service.startRecording(settings) { [weak self] url, error in
+            Task { @MainActor in
+                guard let self else { return }
+                self.isRecording = false
+                let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+                guard size > 0 else { self.notify(error?.localizedDescription ?? L("video.failed")); return }
+                guard var rec = await ClipStore.add(recorded: url, codec: settings.codec.label) else {
+                    self.notify(L("video.failed")); return
+                }
+                // El video se graba limpio; el look y el LUT en vivo quedan como edición del clip.
+                rec.params = look
+                rec.lutName = lutName
+                rec.lutAmount = amount
+                ClipStore.save(rec)
+                try? await PhotoSaver.saveVideo(at: ClipStore.videoURL(rec.id))
+                self.notify(L("video.saved"))
+            }
+        }
+    }
+
+    private func startStatusLoop() {
+        statusTask?.cancel()
+        statusTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                var st = RecStatus()
+                st.seconds = self.service.recordedSeconds
+                st.level = self.videoCaps.hasAudio ? self.service.audioLevel : 0
+                let b = UIDevice.current.batteryLevel
+                st.battery = b < 0 ? -1 : Int((b * 100).rounded())
+                st.freeGB = ClipStore.freeSpaceGB()
+                self.recStatus = st
+                if self.isRecording, st.freeGB < 0.25 {
+                    self.notify(L("video.noSpace"))
+                    self.service.stopRecording()
+                }
+                try? await Task.sleep(nanoseconds: self.isRecording ? 100_000_000 : 400_000_000)
+            }
+        }
+    }
+
+    // MARK: - LUT
+
+    func setLUT(_ name: String?) {
+        liveLUTName = name
+        liveLUT = name.flatMap { LUTStore.load($0) }
+        if name != nil && liveLUT == nil { notify(L("lut.invalid")); liveLUTName = nil }
+        pushLive()
+    }
+
+    func importLUT(_ url: URL) {
+        if let name = LUTStore.importFile(url) { setLUT(name) } else { notify(L("lut.invalid")) }
     }
 
     // MARK: - Captura
 
     func capture() {
+        if videoMode { toggleRecord(); return }
         guard !isCapturing else { return }
         isCapturing = true
         let wantsRAW = rawEnabled && caps.supportsRAW

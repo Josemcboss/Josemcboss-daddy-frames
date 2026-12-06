@@ -16,6 +16,11 @@ struct TopBar: View {
             barButton(systemName: "grid", active: model.showGrid) { model.showGrid.toggle() }
                 .helpBadge("grid")
 
+            if model.videoMode {
+                Text("16:9").font(.system(size: 13, weight: .semibold, design: .monospaced)).foregroundStyle(Theme.dim)
+                    .frame(minWidth: 40, minHeight: 36)
+                    .onTapGesture { model.notify(L("video.ratioFixed")) }
+            } else {
             Menu {
                 Picker("Relación", selection: $model.ratio) {
                     ForEach(FrameRatio.allCases) { Text($0.rawValue).tag($0) }
@@ -27,8 +32,9 @@ struct TopBar: View {
                     .frame(minWidth: 40, minHeight: 36)
             }
             .helpBadge("ratio")
+            }
 
-            if pro {
+            if pro && !model.videoMode {
                 Button {
                     if model.caps.supportsRAW { model.rawEnabled.toggle() } else { model.notify(L("toast.noRaw")) }
                 } label: {
@@ -54,6 +60,7 @@ struct TopBar: View {
             .helpBadge("import")
             Menu {
                 Button { model.showEdits = true } label: { Label(L("menu.edits"), systemImage: "square.grid.2x2") }
+                Button { model.showMedia = true } label: { Label(L("menu.clips"), systemImage: "film.stack") }
                 Button { model.showFileImporter = true } label: { Label(L("menu.importFile"), systemImage: "doc.badge.plus") }
                 Button { model.showSettings = true } label: { Label(L("menu.settings"), systemImage: "gearshape") }
             } label: {

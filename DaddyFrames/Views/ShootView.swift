@@ -30,6 +30,7 @@ struct ShootView: View {
         .helpHost()
         .onAppear { TipCenter.shared.request("last") }
         .sheet(isPresented: $model.showSettings) { SettingsView() }
+        .sheet(isPresented: $model.showMedia) { MediaView() }
         .sheet(isPresented: $model.showLooks) {
             LookPickerSheet(model: model).presentationDetents([.medium, .large])
         }
@@ -77,6 +78,7 @@ struct ShootView: View {
             CameraPreview(service: model.service)
             LiveLayer(sink: model.sink).allowsHitTesting(false)
             GuidesOverlay(guides: model.guides, level: model.level)
+            if model.videoMode && model.hudVisible { VideoHUD(model: model) }
             if pro { VStack { ProHUD(model: model); Spacer() }.frame(maxWidth: .infinity) }
             if model.showHistogram && pro {
                 VStack { Spacer(); HStack { HistogramView(hist: model.histogram); Spacer() }.padding(8).padding(.bottom, 22) }
@@ -111,7 +113,7 @@ struct ShootView: View {
                     .allowsHitTesting(false)
             }
         }
-        .aspectRatio(model.ratio.value, contentMode: .fit)
+        .aspectRatio(model.viewRatio, contentMode: .fit)
         .clipShape(RoundedRectangle(cornerRadius: 3))
         .contentShape(Rectangle())
         .gesture(SpatialTapGesture().onEnded { model.focus(at: $0.location) })
@@ -120,7 +122,14 @@ struct ShootView: View {
                 .onChanged { model.pinchChanged($0.magnification) }
                 .onEnded { _ in model.pinchEnded() }
         )
-        .animation(.easeInOut(duration: 0.2), value: model.ratio)
+        .animation(.easeInOut(duration: 0.2), value: model.viewRatio)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 40).onEnded { v in
+                // Deslizar de lado oculta o muestra el HUD de video.
+                guard model.videoMode, abs(v.translation.width) > abs(v.translation.height) else { return }
+                model.hudVisible.toggle()
+            }
+        )
     }
 }
 

@@ -8,13 +8,15 @@ import UIKit
 final class LivePipeline: @unchecked Sendable {
     struct Settings {
         var look: DevelopParams?
+        var lut: CubeLUT?
+        var lutAmount = 1.0
         var zebras = false
         var peaking = false
         var loupe = false
         var loupePoint = CGPoint(x: 0.5, y: 0.5)   // 0...1, origen arriba a la izquierda
         var histogram = false
 
-        var drawsImage: Bool { look != nil || zebras || peaking || loupe }
+        var drawsImage: Bool { look != nil || lut != nil || zebras || peaking || loupe }
         var needsFrames: Bool { drawsImage || histogram }
     }
 
@@ -61,9 +63,10 @@ final class LivePipeline: @unchecked Sendable {
         let ext = img.extent
         var out = img
         if let look = s.look { out = engine.process(out, look, geometry: false).cropped(to: ext) }
+        if let lut = s.lut { out = lut.apply(to: out, amount: s.lutAmount) }
         if s.zebras { out = Self.zebras(out, ext: ext) }
         if s.peaking { out = Self.peaking(out, source: img, ext: ext) }
-        let main = (s.look != nil || s.zebras || s.peaking) ? context.createCGImage(out, from: ext) : nil
+        let main = (s.look != nil || s.lut != nil || s.zebras || s.peaking) ? context.createCGImage(out, from: ext) : nil
 
         var loupe: CGImage?
         if s.loupe {

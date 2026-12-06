@@ -6,16 +6,20 @@ final class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
     let session = AVCaptureSession()
     weak var previewLayer: AVCaptureVideoPreviewLayer?
 
-    private let queue = DispatchQueue(label: "com.josemcboss.daddyframes.camera")
-    private let photoOutput = AVCapturePhotoOutput()
-    private let videoOutput = AVCaptureVideoDataOutput()
+    let queue = DispatchQueue(label: "com.josemcboss.daddyframes.camera")
+    let photoOutput = AVCapturePhotoOutput()
+    let videoOutput = AVCaptureVideoDataOutput()
     private let frameQueue = DispatchQueue(label: "com.josemcboss.daddyframes.frames", qos: .userInitiated)
     /// Fotogramas para el visor en vivo (histograma, zebras, peaking, looks). Se llama en `frameQueue`.
     var onFrame: ((CVPixelBuffer) -> Void)?
-    private var device: AVCaptureDevice?
-    private var input: AVCaptureDeviceInput?
-    private var manualExposure = false
+    var device: AVCaptureDevice?
+    var input: AVCaptureDeviceInput?
+    var manualExposure = false
     private var inFlight: [Int64: CaptureProcessor] = [:]
+    // Video
+    let movieOutput = AVCaptureMovieFileOutput()
+    var audioInput: AVCaptureDeviceInput?
+    var recordingDelegate: RecordingDelegate?
 
     override init() {
         super.init()
@@ -105,7 +109,7 @@ final class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelegat
         return nil
     }
 
-    private static func capabilities(for dev: AVCaptureDevice, output: AVCapturePhotoOutput) -> CameraCapabilities {
+    static func capabilities(for dev: AVCaptureDevice, output: AVCapturePhotoOutput) -> CameraCapabilities {
         var caps = CameraCapabilities()
         caps.position = dev.position
         caps.hasFlash = dev.hasFlash
