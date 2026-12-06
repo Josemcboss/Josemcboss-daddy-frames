@@ -27,7 +27,8 @@ final class CameraModel: ObservableObject {
     var displayZoom: CGFloat { zoomFactor / max(caps.baseFactor, 0.01) }
 
     var shutterSeconds: Double {
-        caps.minDuration * pow(caps.maxDuration / caps.minDuration, shutterSlider)
+        let s = caps.minDuration * pow(caps.maxDuration / caps.minDuration, shutterSlider)
+        return s.isFinite && s > 0 ? s : 1.0 / 60.0
     }
 
     var shutterLabel: String {
@@ -128,7 +129,8 @@ final class CameraModel: ObservableObject {
                 Task { @MainActor in
                     guard let self else { return }
                     let d = min(max(duration, self.caps.minDuration), self.caps.maxDuration)
-                    self.shutterSlider = log(d / self.caps.minDuration) / log(self.caps.maxDuration / self.caps.minDuration)
+                    let slider = log(d / self.caps.minDuration) / log(self.caps.maxDuration / self.caps.minDuration)
+                    self.shutterSlider = slider.isFinite ? min(max(slider, 0), 1) : 0.5
                     self.iso = min(max(iso, self.caps.minISO), self.caps.maxISO)
                 }
             }

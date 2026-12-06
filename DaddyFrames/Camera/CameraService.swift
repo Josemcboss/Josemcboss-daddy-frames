@@ -198,13 +198,21 @@ final class CameraService: NSObject {
 
     func enterManual(completion: @escaping (Double, Float) -> Void) {
         queue.async {
-            guard let d = self.device else { return }
+            guard let d = self.device, d.isExposureModeSupported(.custom) else { return }
+            let f = d.activeFormat
+            let minD = CMTimeGetSeconds(f.minExposureDuration)
+            let maxD = CMTimeGetSeconds(f.maxExposureDuration)
+            var duration = CMTimeGetSeconds(d.exposureDuration)
+            if !duration.isFinite || duration <= 0 { duration = 1.0 / 60.0 }
+            duration = min(max(duration, minD), maxD)
+            var iso = d.iso
+            if !iso.isFinite { iso = f.minISO }
+            iso = min(max(iso, f.minISO), f.maxISO)
             self.manualExposure = true
-            let duration = CMTimeGetSeconds(d.exposureDuration)
-            let iso = d.iso
             do {
                 try d.lockForConfiguration()
-                d.setExposureModeCustom(duration: d.exposureDuration, iso: iso, completionHandler: nil)
+                let time = CMTime(seconds: duration, preferredTimescale: 1_000_000_000)
+                d.setExposureModeCustom(duration: time, iso: iso, completionHandler: nil)
                 d.unlockForConfiguration()
             } catch {}
             DispatchQueue.main.async { completion(duration, iso) }
@@ -213,7 +221,8 @@ final class CameraService: NSObject {
 
     func setManual(duration: Double, iso: Float) {
         queue.async {
-            guard let d = self.device, self.manualExposure else { return }
+            guard let d = self.device, self.manualExposure,
+                  duration.isFinite, iso.isFinite, duration > 0 else { return }
             let f = d.activeFormat
             let minD = CMTimeGetSeconds(f.minExposureDuration)
             let maxD = CMTimeGetSeconds(f.maxExposureDuration)
