@@ -19,6 +19,12 @@ enum P {
     static let toneFusion = "toneFusion"   // 0...1
     static let temp = "temp"               // -1...1 (+ = cálido)
     static let tint = "tint"               // -1...1 (+ = magenta)
+    static let texture = "texture"         // -1...1
+    static let clarity = "clarity"         // -1...1
+    static let dehaze = "dehaze"           // -1...1
+    static let vibrance = "vibrance"       // -1...1
+    static let sharpness = "sharpness"     // 0...1
+    static let noiseReduction = "noise"    // 0...1
     // Color
     static let saturation = "saturation"   // -1...1
     static let bands = ["red", "orange", "yellow", "green", "aqua", "blue", "purple", "magenta"]
@@ -41,7 +47,8 @@ enum P {
 
     static let effectKeys: Set<String> = [
         grainAmount, grainSize, halation, glow, leakAmount, leakVariant,
-        scratches, dust, motion, vignette, exposure, toneFusion
+        scratches, dust, motion, vignette, exposure, toneFusion,
+        texture, clarity, sharpness, noiseReduction
     ]
 }
 

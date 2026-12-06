@@ -112,6 +112,7 @@ struct DevelopView: View {
     @ViewBuilder private var panel: some View {
         switch tab {
         case .looks: LooksPanel(session: session)
+        case .presets: PresetsPanel(session: session)
         case .light: LightPanel(session: session)
         case .color: ColorPanel(session: session)
         case .curves: CurvesPanel(session: session)

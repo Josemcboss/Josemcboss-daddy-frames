@@ -1,0 +1,54 @@
+<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?>
+<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="test">
+ <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+  <rdf:Description rdf:about=""
+   xmlns:crs="http://ns.adobe.com/camera-raw-settings/1.0/"
+   crs:PresetType="Normal"
+   crs:Version="15.4"
+   crs:ProcessVersion="11.0"
+   crs:HasSettings="True"
+   crs:Exposure2012="+0.35"
+   crs:Contrast2012="+20"
+   crs:Highlights2012="-30"
+   crs:Shadows2012="+25"
+   crs:Whites2012="+10"
+   crs:Blacks2012="-15"
+   crs:Texture="+10"
+   crs:Clarity2012="-10"
+   crs:Dehaze="+5"
+   crs:Vibrance="+15"
+   crs:Saturation="-8"
+   crs:IncrementalTemperature="+20"
+   crs:IncrementalTint="-6"
+   crs:HueAdjustmentOrange="+10"
+   crs:SaturationAdjustmentGreen="-40"
+   crs:LuminanceAdjustmentBlue="-25"
+   crs:SplitToningShadowHue="210"
+   crs:SplitToningShadowSaturation="20"
+   crs:SplitToningHighlightHue="40"
+   crs:SplitToningHighlightSaturation="30"
+   crs:ColorGradeMidtoneHue="30"
+   crs:ColorGradeMidtoneSat="12"
+   crs:ColorGradeShadowLum="-10"
+   crs:ColorGradeBlending="50"
+   crs:GrainAmount="35"
+   crs:GrainSize="30"
+   crs:PostCropVignetteAmount="-20"
+   crs:Sharpness="45"
+   crs:LuminanceSmoothing="15"
+   crs:RedHue="-10"
+   crs:BlueSaturation="+20"
+   crs:ShadowTint="+5">
+   <crs:Name><rdf:Alt><rdf:li xml:lang="x-default">Warm Film</rdf:li></rdf:Alt></crs:Name>
+   <crs:ToneCurvePV2012>
+    <rdf:Seq>
+     <rdf:li>0, 12</rdf:li>
+     <rdf:li>64, 58</rdf:li>
+     <rdf:li>192, 200</rdf:li>
+     <rdf:li>255, 246</rdf:li>
+    </rdf:Seq>
+   </crs:ToneCurvePV2012>
+</rdf:Description>
+ </rdf:RDF>
+</x:xmpmeta>
+<?xpacket end="w"?>

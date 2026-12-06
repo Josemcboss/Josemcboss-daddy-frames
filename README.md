@@ -24,6 +24,17 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Edición no destructiva: se guardan los parámetros, no los píxeles. Mantén pulsado ANTES para comparar.
 - Importar fotos desde Fotos y RAW de otras cámaras desde Archivos (DNG, CR2, CR3, NEF, RAF, ARW, FFF).
 
-**Próximamente:** marcos y fecha, librería, cámara Pro (Process Zero, looks en vivo, focus peaking, histograma...), video, Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+**Presets de Lightroom**
+- Importa `.xmp`, `.dng` (presets móviles), `.zip` con varios presets y `.lrtemplate` desde Archivos, AirDrop o "Abrir con". Solo los que tú ya tienes; la app no trae nada de Adobe.
+- Se convierten a nuestros controles: luz, curvas (incluida la paramétrica), HSL, color grading, grano, viñeta, nitidez, ruido y calibración. Si el preset usa un perfil de Adobe o máscaras, verás un aviso y el resultado es aproximado.
+- 15 presets incluidos (Teal & Orange, Moody Dark, Bright & Airy, Vintage Fade, Cinematic Matte, Golden Hour, Film Noir B/N, B/N Mate, Cross Process, Pastel Dream, Urban Grit, Warm Portrait, Blue Hour, Vivid Travel, Sunset Glow), hechos desde cero.
+- Colecciones (los .zip se separan por carpetas), favoritos, miniaturas sobre tu foto e intensidad de 0 a 100 %.
+- Nuevos controles: Vibrance, Dehaze, Textura, Claridad, Nitidez y Reducción de ruido.
+- Exporta tus looks como `.xmp` para Lightroom (o con efectos propios para otro Daddy Frames).
+- Los presets en vivo en el visor llegan con los looks en vivo de la Cámara Pro.
+
+**Próximamente (en este orden):** marcos y fecha, librería, Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+
+**Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
 
 Los textos de la app están en `DaddyFrames/Resources/es.lproj/Localizable.strings`.

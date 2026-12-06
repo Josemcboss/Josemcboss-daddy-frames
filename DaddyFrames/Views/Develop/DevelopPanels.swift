@@ -1,11 +1,12 @@
 import SwiftUI
 
 enum DevTab: String, CaseIterable, Identifiable {
-    case looks = "LOOKS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS"
+    case looks = "LOOKS", presets = "PRESETS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS"
     var id: String { rawValue }
     var helpTopic: String {
         switch self {
         case .looks: return "looks"
+        case .presets: return "presets"
         case .light: return "exposure"
         case .color: return "hsl"
         case .curves: return "curves"
@@ -62,6 +63,9 @@ struct LightPanel: View {
                     ParamSlider(title: "SOMBRAS", help: "shadows", value: session.binding(P.shadows))
                     ParamSlider(title: "BLANCOS", help: "whites", value: session.binding(P.whites))
                     ParamSlider(title: "NEGROS", help: "blacks", value: session.binding(P.blacks))
+                    ParamSlider(title: "TEXTURA", help: "texture", value: session.binding(P.texture))
+                    ParamSlider(title: "CLARIDAD", help: "clarity", value: session.binding(P.clarity))
+                    ParamSlider(title: "DEHAZE", help: "dehaze", value: session.binding(P.dehaze))
                 }
                 ParamSlider(title: "FADE", help: "fade", value: session.binding(P.fade), range: 0...1)
                 ParamSlider(title: "TEMPERATURA", help: "temp", value: session.binding(P.temp))
@@ -104,6 +108,7 @@ struct ColorPanel: View {
                 VStack(spacing: 2) {
                     if !pro {
                         ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.saturation))
+                        ParamSlider(title: "VIBRANCE", help: "vibrance", value: session.binding(P.vibrance))
                         Text(L("easy.moreInPro")).font(.system(size: 10)).foregroundStyle(Theme.dim).padding(.top, 4)
                     } else {
                     switch mode {
@@ -120,6 +125,7 @@ struct ColorPanel: View {
 
     @ViewBuilder private var mixer: some View {
         ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.saturation))
+        ParamSlider(title: "VIBRANCE", help: "vibrance", value: session.binding(P.vibrance))
         HStack(spacing: 12) {
             ForEach(0..<8, id: \.self) { i in
                 Button { band = i } label: {
@@ -200,6 +206,8 @@ struct EffectsPanel: View {
         ScrollView {
             VStack(spacing: 2) {
                 ParamSlider(title: "GRANO", help: "grain", value: session.binding(P.grainAmount), range: 0...1, format: "%.2f")
+                if pro { ParamSlider(title: "NITIDEZ", help: "sharpness", value: session.binding(P.sharpness), range: 0...1, format: "%.2f") }
+                if pro { ParamSlider(title: "REDUCC. RUIDO", help: "noise", value: session.binding(P.noiseReduction), range: 0...1, format: "%.2f") }
                 if pro { ParamSlider(title: "TAMAÑO GRANO", help: "grainSize", value: session.binding(P.grainSize), range: 0...1, format: "%.2f") }
                 ParamSlider(title: "HALACIÓN", help: "halation", value: session.binding(P.halation), range: 0...1, format: "%.2f")
                 ParamSlider(title: "GLOW", help: "glow", value: session.binding(P.glow), range: 0...1, format: "%.2f")

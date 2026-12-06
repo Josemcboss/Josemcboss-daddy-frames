@@ -16,8 +16,17 @@ final class DevelopSession: ObservableObject, Identifiable {
     let engine: DevelopEngine?
 
     @Published var params: DevelopParams {
-        didSet { paramsChanged() }
+        didSet {
+            if !applyingPreset { activePreset = nil }
+            paramsChanged()
+        }
     }
+    /// Preset de Lightroom aplicado con intensidad ajustable. Se descarta si se toca otro control.
+    @Published var activePreset: ActivePreset?
+    @Published var presetThumbs: [String: UIImage] = [:]
+    private var applyingPreset = false
+    private var thumbsInFlight: Set<String> = []
+    private let thumbQueue = DispatchQueue(label: "daddyframes.presetthumbs", qos: .utility)
     @Published var preview: UIImage?
     @Published var originalImage: UIImage?
     @Published var lookThumbs: [String: UIImage] = [:]
@@ -52,6 +61,76 @@ final class DevelopSession: ObservableObject, Identifiable {
     }
 
     func apply(_ look: FilmLook) { params = look.params }
+
+    // MARK: - Presets
+
+    struct ActivePreset: Equatable {
+        var record: PresetRecord
+        var base: DevelopParams
+        var amount: Double
+    }
+
+    func applyPreset(_ record: PresetRecord) {
+        let base = activePreset?.base ?? params
+        setActive(ActivePreset(record: record, base: base, amount: 1))
+        if let w = record.warnings.first { flash(w, seconds: 4) }
+    }
+
+    func setPresetAmount(_ amount: Double) {
+        guard var a = activePreset else { return }
+        a.amount = amount
+        setActive(a)
+    }
+
+    func removePreset() {
+        guard let a = activePreset else { return }
+        applyingPreset = true
+        params = a.base
+        applyingPreset = false
+        activePreset = nil
+    }
+
+    private func setActive(_ a: ActivePreset) {
+        applyingPreset = true
+        params = PresetMerge.apply(a.record, to: a.base, amount: a.amount)
+        applyingPreset = false
+        activePreset = a
+    }
+
+    /// Miniatura del preset sobre la foto (sin otros ajustes), calculada al aparecer en pantalla.
+    func ensurePresetThumb(_ record: PresetRecord) {
+        guard let engine, presetThumbs[record.id] == nil, !thumbsInFlight.contains(record.id) else { return }
+        thumbsInFlight.insert(record.id)
+        let p = PresetMerge.apply(record, to: DevelopParams(), amount: 1)
+        let id = record.id
+        thumbQueue.async { [weak self] in
+            let img = engine.renderThumb(p)
+            Task { @MainActor in
+                self?.thumbsInFlight.remove(id)
+                if let img { self?.presetThumbs[id] = img }
+            }
+        }
+    }
+
+    func saveCurrentAsPreset(name: String) {
+        let clean = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let record = PresetMerge.record(name: clean.isEmpty ? "Mi preset" : clean, from: params)
+        PresetLibrary.shared.add([record])
+        flash("Preset guardado: \(record.name)")
+    }
+
+    /// Crea un .xmp temporal con la edición actual o con un preset de la biblioteca.
+    func exportXMP(name: String, params: DevelopParams, includeExtras: Bool) -> URL? {
+        XMPExporter.write(name: name, params: params, includeExtras: includeExtras)
+    }
+
+    func flash(_ text: String, seconds: Double = 2.2) {
+        message = text
+        Task {
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+            if message == text { message = nil }
+        }
+    }
 
     func resetAll() { params = DevelopParams() }
 

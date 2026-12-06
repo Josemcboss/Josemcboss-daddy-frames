@@ -136,6 +136,18 @@ final class DevelopEngine: @unchecked Sendable {
             img = f.outputImage ?? img
         }
 
+        // Detalle (reducción de ruido, textura, claridad, nitidez)
+        if p[P.noiseReduction] > 0 {
+            let f = CIFilter.noiseReduction()
+            f.inputImage = img
+            f.noiseLevel = Float(p[P.noiseReduction] * 0.02)
+            f.sharpness = 0.4
+            img = (f.outputImage ?? img).cropped(to: ext)
+        }
+        if p[P.clarity] != 0 { img = detail(img, amount: p[P.clarity], radius: 18 * s, ext: ext) }
+        if p[P.texture] != 0 { img = detail(img, amount: p[P.texture], radius: 2.5 * s, ext: ext) }
+        if p[P.sharpness] > 0 { img = detail(img, amount: p[P.sharpness], radius: 1.2 * s, ext: ext) }
+
         // Efectos
         if p[P.motion] > 0 { img = motionBlur(img, amount: p[P.motion], s: s, ext: ext) }
         if p[P.halation] > 0 { img = halation(img, amount: p[P.halation], s: s, ext: ext) }
@@ -157,6 +169,33 @@ final class DevelopEngine: @unchecked Sendable {
         cachedSignature = signature
         cachedCube = data
         return data
+    }
+
+    // MARK: - Detalle
+
+    /// Positivo: máscara de enfoque con ese radio. Negativo: suaviza mezclando una copia desenfocada.
+    /// Se hace en espacio gamma (como Lightroom): en luz lineal el desenfoque y el enfoque
+    /// crean halos y brillos exagerados alrededor de las luces.
+    private func detail(_ input: CIImage, amount: Double, radius: Double, ext: CGRect) -> CIImage {
+        let img = input.applyingFilter("CILinearToSRGBToneCurve")
+        var result: CIImage
+        if amount > 0 {
+            let f = CIFilter.unsharpMask()
+            f.inputImage = img
+            f.radius = Float(max(radius, 0.5))
+            f.intensity = Float(min(amount, 1) * 0.9)
+            result = (f.outputImage ?? img).cropped(to: ext)
+        } else {
+            let blur = CIFilter.gaussianBlur()
+            blur.inputImage = img.clampedToExtent()
+            blur.radius = Float(max(radius * 0.5, 0.5))
+            guard let blurred = blur.outputImage?.cropped(to: ext) else { return input }
+            let faded = blurred.applyingFilter("CIColorMatrix", parameters: [
+                "inputAVector": CIVector(x: 0, y: 0, z: 0, w: CGFloat(min(-amount, 1)))
+            ])
+            result = faded.composited(over: img).cropped(to: ext)
+        }
+        return result.applyingFilter("CISRGBToneCurveToLinear")
     }
 
     // MARK: - Efectos
