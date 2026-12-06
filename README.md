@@ -81,11 +81,7 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Flechas y texto: mover o inclinar el teléfono, acercar o alejar. Los dos marcos se mueven y se cambian de tamaño con la esquina; moviendo el recuadro punteado eliges otro sujeto.
 - El aro del obturador se ilumina en verde y vibra cuando todo está alineado. Funciona en foto y en video.
 
-**Poses** (botón POSES)
-- 32 siluetas transparentes por categoría (de pie, sentado, caminando, pareja, grupo y movimiento) para saber dónde colocar a la persona. Se mueven, se escalan con la esquina, se voltean y se les ajusta la transparencia. No salen en la foto.
-- Las poses viven en `DaddyFrames/Resources/poses.json` (ángulos de cada figura): para llegar a 200 o más solo hay que añadir entradas y sus nombres en `Localizable.strings`.
-
-**Próximamente (en este orden):** cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+Todas las fases del plan están hechas. Ver [docs/PLAN.md](docs/PLAN.md).
 
 **Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
 

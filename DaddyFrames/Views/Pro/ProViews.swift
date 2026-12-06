@@ -121,7 +121,6 @@ struct ProToolsRow: View {
                     model.showLooks = true
                 }
                 FindChip(find: model.find)
-                chip(L("tools.poses"), icon: "figure.stand", on: model.poses.current != nil, help: "poses") { model.showPoses = true }
                 Menu {
                     ForEach(GuideStyle.allCases) { g in
                         Button { model.toggleGuide(g) } label: {

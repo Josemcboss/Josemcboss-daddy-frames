@@ -1,16 +1,10 @@
 import AVFoundation
-import Combine
 import SwiftUI
 import UIKit
 
 @MainActor
 final class CameraModel: ObservableObject {
     let service = CameraService()
-
-    init() {
-        // Solo avisa cuando cambia la pose elegida (no al mover la silueta).
-        poses.$current.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() }.store(in: &bag)
-    }
 
     @Published var authorization: AVAuthorizationStatus = AVCaptureDevice.authorizationStatus(for: .video)
     @Published var caps = CameraCapabilities()
@@ -42,10 +36,7 @@ final class CameraModel: ObservableObject {
     @Published var showFileImporter = false
 
     // Cámara Pro
-    private var bag = Set<AnyCancellable>()
     let find = FindModel()
-    let poses = PoseModel()
-    @Published var showPoses = false
     let pipeline = LivePipeline()
     let sink = LiveSink()
     let level = LevelMonitor()
