@@ -215,4 +215,17 @@ final class PresetTests: XCTestCase {
         let curve = try XCTUnwrap(r.curves["rgb"])
         close(curve[0].y, 0.05, accuracy: 0.005)
     }
+
+    // MARK: Incluidos
+
+    func testBuiltInPresetsAreValid() {
+        let all = BuiltInPresets.all
+        XCTAssertEqual(all.count, 15)
+        XCTAssertEqual(Set(all.map(\.id)).count, 15)
+        for r in all {
+            XCTAssertFalse(r.values.isEmpty, r.name)
+            XCTAssertTrue(BuiltInPresets.isBuiltIn(r.id))
+            for (k, v) in r.values where k != P.leakVariant { XCTAssertLessThanOrEqual(abs(v), 2, "\(r.name) \(k)") }
+        }
+    }
 }

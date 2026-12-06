@@ -26,9 +26,16 @@ final class PresetLibrary: ObservableObject {
         let dec = JSONDecoder()
         dec.dateDecodingStrategy = .iso8601
         let files = (try? FileManager.default.contentsOfDirectory(at: Self.root, includingPropertiesForKeys: nil)) ?? []
-        presets = files.filter { $0.pathExtension == "json" }
+        let saved = files.filter { $0.pathExtension == "json" }
             .compactMap { try? dec.decode(PresetRecord.self, from: Data(contentsOf: $0)) }
-            .sorted { $0.created < $1.created }
+        // Los incluidos van primero; un archivo guardado con el mismo id solo cambia favorito/colección.
+        let overrides = Dictionary(uniqueKeysWithValues: saved.filter { BuiltInPresets.isBuiltIn($0.id) }.map { ($0.id, $0) })
+        let builtIns = BuiltInPresets.all.map { b -> PresetRecord in
+            var r = b
+            if let o = overrides[b.id] { r.favorite = o.favorite; r.collection = o.collection }
+            return r
+        }
+        presets = builtIns + saved.filter { !BuiltInPresets.isBuiltIn($0.id) }.sorted { $0.created < $1.created }
     }
 
     private func write(_ record: PresetRecord) {

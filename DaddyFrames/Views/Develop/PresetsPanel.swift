@@ -162,10 +162,12 @@ struct PresetsPanel: View {
                 if let url = session.exportXMP(name: r.name, params: p, includeExtras: true) { shareItem = ShareItem(url: url) }
             } label: { Label(L("presets.exportXMP"), systemImage: "square.and.arrow.up") }
         }
+        if !BuiltInPresets.isBuiltIn(r.id) {
         Button(role: .destructive) {
             if session.activePreset?.record.id == r.id { session.removePreset() }
             library.delete(r.id)
         } label: { Label(L("presets.delete"), systemImage: "trash") }
+        }
     }
 
     private func amountRow(_ a: DevelopSession.ActivePreset) -> some View {
