@@ -39,7 +39,14 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Sello de fecha estilo cámara de rollo con la fecha de la toma: 3 formatos, 4 colores; en Pro, esquina y tamaño.
 - Marco y sello son parámetros: se pueden quitar o cambiar cuando quieras, y la exportación sale a resolución completa con el marco.
 
-**Próximamente (en este orden):** librería, Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+**Librería**
+- Menú ⋯ → Librería: todas tus fotos con sus ajustes guardados (no píxeles), para volver a editarlas cuando quieras. Las anteriores se migran solas.
+- Importa varias fotos desde Fotos a la vez, marca favoritas y filtra por ellas.
+- Seleccionar: compartir (AirDrop, Mensajes, Instagram…), guardar en el carrete, Instagram Stories, favorita o borrar varias a la vez.
+- Botón RAW en el revelado (fotos con RAW): vuelve a revelar desde el RAW original conservando tus ajustes; tócalo otra vez para volver al JPEG de la cámara.
+- Todo lo que sale de la librería se renderiza desde el original con tus parámetros, con marco y sello incluidos.
+
+**Próximamente (en este orden):** Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
 
 **Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
 
