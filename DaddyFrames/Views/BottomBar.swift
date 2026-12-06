@@ -22,9 +22,13 @@ struct BottomBar: View {
                 .helpBadge("lens")
             }
 
+            if model.videoMode { VideoChips(model: model) }
+
             evRow
 
             if model.manualMode && pro { manualPanel }
+
+            ModeSwitch(model: model)
 
             HStack {
                 if pro {
@@ -41,20 +45,26 @@ struct BottomBar: View {
                     Color.clear.frame(width: 44, height: 44).frame(maxWidth: .infinity)
                 }
 
-                Button { model.capture() } label: {
-                    ZStack {
-                        Circle().stroke(.white, lineWidth: 3).frame(width: 74, height: 74)
-                        Circle().fill(.white).frame(width: 60, height: 60)
-                            .scaleEffect(model.isCapturing ? 0.85 : 1)
+                Group {
+                    if model.videoMode {
+                        RecordButton(model: model)
+                    } else {
+                        Button { model.capture() } label: {
+                            ZStack {
+                                Circle().stroke(.white, lineWidth: 3).frame(width: 74, height: 74)
+                                Circle().fill(.white).frame(width: 60, height: 60)
+                                    .scaleEffect(model.isCapturing ? 0.85 : 1)
+                            }
+                        }
+                        .disabled(model.isCapturing)
                     }
                 }
-                .disabled(model.isCapturing)
                 .frame(maxWidth: .infinity)
 
                 Button { model.flipCamera() } label: {
                     Image(systemName: "arrow.triangle.2.circlepath.camera")
                         .font(.system(size: 18))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(model.videoMode ? Theme.dim : Color.white)
                         .frame(width: 44, height: 44)
                         .background(Theme.panel, in: Circle())
                 }
@@ -92,8 +102,17 @@ struct BottomBar: View {
         .helpBadge("ev")
     }
 
+    private var isoRange: ClosedRange<Float> {
+        let lo = model.videoMode ? model.videoCaps.minISO : model.caps.minISO
+        let hi = model.videoMode ? model.videoCaps.maxISO : model.caps.maxISO
+        return lo...max(hi, lo + 1)
+    }
+
     private var manualPanel: some View {
         VStack(spacing: 6) {
+            if model.videoMode {
+                ShutterAngleRow(model: model)
+            } else {
             HStack(spacing: 8) {
                 Text("SHUTTER").font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.dim).frame(width: 56, alignment: .leading)
                     .helpBadge("shutter")
@@ -101,11 +120,12 @@ struct BottomBar: View {
                     .tint(Theme.amber)
                 Text(model.shutterLabel).font(.system(size: 12, design: .monospaced)).frame(width: 64, alignment: .trailing)
             }
+            }
             HStack(spacing: 8) {
                 Text("ISO").font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.dim).frame(width: 56, alignment: .leading)
                     .helpBadge("iso")
                 Slider(value: Binding(get: { Double(model.iso) }, set: { model.iso = Float($0); model.manualChanged() }),
-                       in: Double(model.caps.minISO)...Double(max(model.caps.maxISO, model.caps.minISO + 1)))
+                       in: Double(isoRange.lowerBound)...Double(isoRange.upperBound))
                     .tint(Theme.amber)
                 Text("\(Int(model.iso))").font(.system(size: 12, design: .monospaced)).frame(width: 64, alignment: .trailing)
             }

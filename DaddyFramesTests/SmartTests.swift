@@ -442,3 +442,60 @@ final class ProTests: XCTestCase {
         XCTAssertTrue(WBPreset.all.dropFirst().allSatisfy { ($0.kelvin ?? 0) >= WBPreset.minKelvin && ($0.kelvin ?? 0) <= WBPreset.maxKelvin })
     }
 }
+
+
+final class VideoTests: XCTestCase {
+    func testCubeLUTParse() throws {
+        var text = "# demo\nTITLE \"x\"\nLUT_3D_SIZE 2\n"
+        for b in 0..<2 { for g in 0..<2 { for r in 0..<2 { text += "\(r) \(g) \(b)\n" } } }
+        let lut = try XCTUnwrap(CubeLUT.parse(text, name: "demo"))
+        XCTAssertEqual(lut.size, 2)
+        XCTAssertEqual(lut.data.count, 2 * 2 * 2 * 4 * MemoryLayout<Float>.size)
+        XCTAssertNil(CubeLUT.parse("LUT_3D_SIZE 2\n0 0 0\n", name: "short"))
+        XCTAssertNil(CubeLUT.parse("LUT_1D_SIZE 16\n", name: "1d"))
+    }
+
+    func testCubeLUTAppliesAndKeepsExtent() throws {
+        var text = "LUT_3D_SIZE 2\n"
+        for b in 0..<2 { for g in 0..<2 { for r in 0..<2 { text += "\(1 - r) \(1 - g) \(1 - b)\n" } } }   // invierte
+        let lut = try XCTUnwrap(CubeLUT.parse(text, name: "inv"))
+        let ext = CGRect(x: 0, y: 0, width: 16, height: 16)
+        let img = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: ext)
+        XCTAssertEqual(lut.apply(to: img).extent, ext)
+        XCTAssertEqual(lut.apply(to: img, amount: 0.5).extent, ext)
+    }
+
+    func testTimecodeAndShutterAngle() {
+        XCTAssertEqual(VideoSettings.timecode(0, fps: 30), "00:00:00:00")
+        XCTAssertEqual(VideoSettings.timecode(3725.5, fps: 24), "01:02:05:12")
+        var s = VideoSettings()
+        s.fps = 24
+        s.shutterAngle = 180
+        XCTAssertEqual(s.shutterSeconds, 1.0 / 48.0, accuracy: 1e-9)
+        s.fps = 30
+        s.shutterAngle = 90
+        XCTAssertEqual(s.shutterSeconds, 1.0 / 120.0, accuracy: 1e-9)
+        s.height = 2160
+        XCTAssertEqual(s.width, 3840)
+    }
+
+    func testClipTrim() {
+        var c = ClipRecord(id: "a", created: Date(), duration: 10, width: 1920, height: 1080, fps: 30, codec: "HEVC")
+        XCTAssertEqual(c.trimmedDuration, 10, accuracy: 1e-9)
+        c.trimStart = 2
+        c.trimEnd = 7
+        XCTAssertEqual(c.trimmedDuration, 5, accuracy: 1e-9)
+        c.trimEnd = 99
+        XCTAssertEqual(c.effectiveEnd, 10, accuracy: 1e-9)
+    }
+
+    func testClipRecordRoundTrip() throws {
+        var c = ClipRecord(id: "b", created: Date(timeIntervalSince1970: 0), duration: 3, width: 3840, height: 2160, fps: 24, codec: "ProRes")
+        c.params[P.exposure] = 0.5
+        c.lutName = "x"
+        let enc = JSONEncoder(); enc.dateEncodingStrategy = .iso8601
+        let dec = JSONDecoder(); dec.dateDecodingStrategy = .iso8601
+        let back = try dec.decode(ClipRecord.self, from: enc.encode(c))
+        XCTAssertEqual(back, c)
+    }
+}
