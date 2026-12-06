@@ -33,7 +33,7 @@ DaddyFrames/
 7. **CÁMARA PRO** (hecha, en prueba) — Process Zero / Foto Natural, looks y presets en vivo en el visor, focus peaking y loupe, balance de blancos manual con presets, guías (tercios, áurea, rabatment, centro, horizonte), macro automático, histograma y zebras, lectura técnica del hardware, HUD interactivo.
 8. **VIDEO** (hecha, en prueba) — H.264/HEVC/ProRes hasta 4K, frame rate, shutter angle, HUD (timecode, vúmetro, batería, espacio), audio AAC/PCM y selector de micrófono, LUTs .cube en vivo y en video, 16:9 con el teléfono vertical, ocultar HUD deslizando, pestaña Media. **Edición de video (B15)**: luz, color, presets y LUTs aplicados a clips, y recortar inicio y final. Sin Blackmagic Cloud ni DaVinci.
 9. **FIND THE SHOT** (hecha, en prueba) — Auto Frame / Your Frame, guía en pantalla, tracking en vivo (Vision: caras, saliencia, horizonte), marcos movibles y redimensionables, aro del obturador que se ilumina al alinear.
-10. **POSES** (hecha, en prueba) — 32 siluetas (ángulos en poses.json, ampliable a 200+) por categoría, superpuestas y ajustables.
+10. **POSES** (quitada a petición del usuario) — se implementó y se eliminó; sigue en el historial de git.
 
 **Idea futura (no se implementa):** Generative Expand, porque requiere IA en la nube.
 
@@ -108,5 +108,4 @@ DaddyFrames/
 - **Cámara Pro**: `AVCaptureVideoDataOutput` alimenta `LivePipeline` (look, zebras, peaking, lupa, histograma) fuera del hilo principal. Process Zero revela el RAW Bayer con `CIRAWFilter`. El nivel usa CoreMotion.
 - **Video**: `AVCaptureMovieFileOutput` con códec elegido por `setOutputSettings`; formato por resolución y fps (`CameraService+Video`); el ángulo de obturador fija la duración = ángulo/360/fps. Los clips viven en `Documents/Clips/<id>` (clip.mov, clip.json con los parámetros, thumb.jpg). El editor usa `AVMutableVideoComposition(asset:applyingCIFiltersWithHandler:)` con el mismo `DevelopEngine` y el LUT `.cube` (`CIColorCube`); exporta con `AVAssetExportSession`.
 - **Find the Shot**: `FindEngine` (Vision: caras, saliencia, horizonte y `VNTrackObjectRequest`) en la cola de fotogramas; `FindLogic` es lógica pura y probada (mapa fotograma→visor, guía, sugerencia de tercios con histéresis).
-- **Poses**: cinemática por ángulos absolutos; el catálogo se carga de `poses.json`.
 - Limitaciones conocidas: sin cámara frontal en video; ProRes depende del modelo; sin Blackmagic Cloud/DaVinci; el sujeto de Find the Shot es una caja (no una silueta).
