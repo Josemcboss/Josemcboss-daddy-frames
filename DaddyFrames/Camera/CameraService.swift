@@ -251,7 +251,7 @@ final class CameraService: NSObject {
     // MARK: - Captura
 
     func capture(flash: AVCaptureDevice.FlashMode, raw: Bool, ratio: CGFloat,
-                 completion: @escaping (Result<Void, Error>) -> Void) {
+                 completion: @escaping (Result<EditRecord?, Error>) -> Void) {
         queue.async {
             if let connection = self.photoOutput.connection(with: .video),
                connection.isVideoRotationAngleSupported(90) {
@@ -292,7 +292,7 @@ final class CameraService: NSObject {
     }
 
     private static func finish(_ processor: CaptureProcessor, ratio: CGFloat,
-                               completion: @escaping (Result<Void, Error>) -> Void) async {
+                               completion: @escaping (Result<EditRecord?, Error>) -> Void) async {
         if processor.error != nil && processor.processed == nil && processor.raw == nil {
             await MainActor.run { completion(.failure(CameraError.captureFailed)) }
             return
@@ -303,7 +303,8 @@ final class CameraService: NSObject {
         }
         do {
             try await PhotoSaver.save(processed: processed, raw: processor.raw)
-            await MainActor.run { completion(.success(())) }
+            let record = processed.flatMap { EditStore.create(original: $0, raw: processor.raw) }
+            await MainActor.run { completion(.success(record)) }
         } catch {
             await MainActor.run { completion(.failure(error)) }
         }

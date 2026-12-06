@@ -17,6 +17,13 @@ struct ShootView: View {
             }
         }
         .task { await model.start() }
+        .task { model.loadLastThumb() }
+        .fullScreenCover(item: $model.developRecord) { record in
+            DevelopView(record: record)
+        }
+        .sheet(isPresented: $model.showEdits) {
+            EditsListView { model.developRecord = $0 }
+        }
         .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
     }
 

@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import UIKit
 
 @MainActor
 final class CameraModel: ObservableObject {
@@ -19,7 +20,11 @@ final class CameraModel: ObservableObject {
     @Published var isCapturing = false
     @Published var toast: String?
     @Published var focusPoint: CGPoint?
+    @Published var developRecord: EditRecord?
+    @Published var lastThumb: UIImage?
+    @Published var showEdits = false
 
+    private var lastRecord: EditRecord?
     private var focusToken = 0
     private var pinchBase: CGFloat?
     private var started = false
@@ -152,10 +157,33 @@ final class CameraModel: ObservableObject {
                 guard let self else { return }
                 self.isCapturing = false
                 switch result {
-                case .success: self.showToast(wantsRAW ? "Foto + RAW guardados" : "Foto guardada")
+                case .success(let record):
+                    self.showToast(wantsRAW ? "Foto + RAW guardados" : "Foto guardada")
+                    if let record { self.lastThumb = EditStore.thumbnail(record); self.lastRecord = record }
                 case .failure(let error): self.showToast(error.localizedDescription)
                 }
             }
+        }
+    }
+
+    func openLast() {
+        if let r = lastRecord ?? EditStore.loadAll().first { developRecord = r }
+    }
+
+    func importPhoto(_ data: Data) {
+        if let r = EditStore.create(original: data, raw: nil) {
+            lastRecord = r
+            lastThumb = EditStore.thumbnail(r)
+            developRecord = r
+        } else {
+            showToast("No se pudo importar la foto")
+        }
+    }
+
+    func loadLastThumb() {
+        if lastThumb == nil, let r = EditStore.loadAll().first {
+            lastRecord = r
+            lastThumb = EditStore.thumbnail(r)
         }
     }
 
