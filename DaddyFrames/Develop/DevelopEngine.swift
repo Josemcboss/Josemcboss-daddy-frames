@@ -1,0 +1,288 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
+import ImageIO
+import UIKit
+import UniformTypeIdentifiers
+
+/// Motor de revelado: aplica los parámetros sobre la imagen original con Core Image.
+/// No guarda píxeles: siempre se parte del original.
+final class DevelopEngine: @unchecked Sendable {
+    private let context = CIContext()
+    private let original: Data
+    private let seed: Double
+    let previewSource: CIImage
+    private let thumbSource: CIImage?
+
+    private let lock = NSLock()
+    private var cachedSignature: String?
+    private var cachedCube: Data?
+    private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)
+
+    init?(original: Data, seed: Double, previewMaxSide: Int = 1600) {
+        guard let preview = Self.downsampled(original, maxSide: previewMaxSide) else { return nil }
+        self.original = original
+        self.seed = seed
+        self.previewSource = preview
+        self.thumbSource = Self.downsampled(original, maxSide: 220)
+    }
+
+    static func downsampled(_ data: Data, maxSide: Int) -> CIImage? {
+        guard let src = CGImageSourceCreateWithData(data as CFData, nil) else { return nil }
+        let opts: [CFString: Any] = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+            kCGImageSourceThumbnailMaxPixelSize: maxSide,
+            kCGImageSourceShouldCacheImmediately: true
+        ]
+        guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+        return CIImage(cgImage: cg)
+    }
+
+    // MARK: - Render
+
+    func renderPreview(_ params: DevelopParams) -> UIImage? {
+        render(previewSource, params)
+    }
+
+    func renderThumb(_ params: DevelopParams) -> UIImage? {
+        guard let thumbSource else { return nil }
+        return render(thumbSource, params)
+    }
+
+    private func render(_ source: CIImage, _ params: DevelopParams) -> UIImage? {
+        let out = process(source, params)
+        guard let cg = context.createCGImage(out, from: source.extent) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
+    /// Render a resolución completa y JPEG con los metadatos originales.
+    func exportJPEG(_ params: DevelopParams) -> Data? {
+        guard let src = CGImageSourceCreateWithData(original as CFData, nil),
+              let full = CIImage(data: original, options: [.applyOrientationProperty: true]) else { return nil }
+        let origin = full.extent.origin
+        let base = full.transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
+        let out = process(base, params)
+        guard let cg = context.createCGImage(out, from: base.extent) else { return nil }
+
+        var props = (CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]) ?? [:]
+        props[kCGImagePropertyOrientation] = 1
+        if var tiff = props[kCGImagePropertyTIFFDictionary] as? [CFString: Any] {
+            tiff[kCGImagePropertyTIFFOrientation] = 1
+            props[kCGImagePropertyTIFFDictionary] = tiff
+        }
+        props.removeValue(forKey: kCGImagePropertyPixelWidth)
+        props.removeValue(forKey: kCGImagePropertyPixelHeight)
+        props[kCGImageDestinationLossyCompressionQuality] = 0.95
+
+        let output = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, cg, props as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return output as Data
+    }
+
+    // MARK: - Pipeline
+
+    func process(_ input: CIImage, _ p: DevelopParams) -> CIImage {
+        let ext = input.extent
+        let s = Double(ext.width) / 1200.0
+        var img = input
+
+        // Exposición (antes de la LUT, conserva datos fuera de rango)
+        if p[P.exposure] != 0 {
+            let f = CIFilter.exposureAdjust()
+            f.inputImage = img
+            f.ev = Float(p[P.exposure])
+            img = f.outputImage ?? img
+        }
+
+        // Color y tono horneados en una LUT
+        let signature = p.lutSignature
+        if !signature.isEmpty {
+            let f = CIFilter.colorCubeWithColorSpace()
+            f.inputImage = img
+            f.cubeDimension = Float(ColorLUT.size)
+            f.cubeData = cube(for: p, signature: signature)
+            f.colorSpace = sRGB
+            img = f.outputImage ?? img
+        }
+
+        // Efectos
+        if p[P.motion] > 0 { img = motionBlur(img, amount: p[P.motion], s: s, ext: ext) }
+        if p[P.halation] > 0 { img = halation(img, amount: p[P.halation], s: s, ext: ext) }
+        if p[P.glow] > 0 { img = glow(img, amount: p[P.glow], s: s, ext: ext) }
+        if p[P.grainAmount] > 0 { img = grain(img, amount: p[P.grainAmount], size: p[P.grainSize], s: s, ext: ext) }
+        if p[P.dust] > 0 { img = dust(img, amount: p[P.dust], s: s, ext: ext) }
+        if p[P.scratches] > 0 { img = scratches(img, amount: p[P.scratches], s: s, ext: ext) }
+        if p[P.leakAmount] > 0 { img = lightLeak(img, amount: p[P.leakAmount], variant: Int(p[P.leakVariant].rounded()), ext: ext) }
+        if p[P.vignette] > 0 { img = vignette(img, amount: p[P.vignette], ext: ext) }
+
+        return img.cropped(to: ext)
+    }
+
+    private func cube(for p: DevelopParams, signature: String) -> Data {
+        lock.lock()
+        defer { lock.unlock() }
+        if cachedSignature == signature, let cachedCube { return cachedCube }
+        let data = ColorLUT.build(p)
+        cachedSignature = signature
+        cachedCube = data
+        return data
+    }
+
+    // MARK: - Efectos
+
+    private func motionBlur(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        let f = CIFilter.motionBlur()
+        f.inputImage = img.clampedToExtent()
+        f.radius = Float(amount * 28 * s)
+        f.angle = 0
+        return (f.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func halation(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        // Extrae altas luces, las tiñe de rojo/naranja, las desenfoca y las suma en pantalla.
+        let threshold = CIFilter.colorMatrix()
+        threshold.inputImage = img
+        threshold.rVector = CIVector(x: 3, y: 0, z: 0, w: 0)
+        threshold.gVector = CIVector(x: 0, y: 3, z: 0, w: 0)
+        threshold.bVector = CIVector(x: 0, y: 0, z: 3, w: 0)
+        threshold.aVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+        threshold.biasVector = CIVector(x: -2.0, y: -2.0, z: -2.0, w: 0)
+        guard let t0 = threshold.outputImage else { return img }
+
+        let clamp = CIFilter.colorClamp()
+        clamp.inputImage = t0
+        clamp.minComponents = CIVector(x: 0, y: 0, z: 0, w: 0)
+        clamp.maxComponents = CIVector(x: 1, y: 1, z: 1, w: 1)
+        guard let t1 = clamp.outputImage else { return img }
+
+        let k = amount * 1.4
+        let tint = CIFilter.colorMatrix()
+        tint.inputImage = t1
+        tint.rVector = CIVector(x: 0.3 * k, y: 0.6 * k, z: 0.1 * k, w: 0)
+        tint.gVector = CIVector(x: 0.3 * k * 0.3, y: 0.6 * k * 0.3, z: 0.1 * k * 0.3, w: 0)
+        tint.bVector = CIVector(x: 0.3 * k * 0.08, y: 0.6 * k * 0.08, z: 0.1 * k * 0.08, w: 0)
+        tint.aVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+        guard let t2 = tint.outputImage else { return img }
+
+        let blur = CIFilter.gaussianBlur()
+        blur.inputImage = t2.clampedToExtent()
+        blur.radius = Float((10 + 28 * amount) * s)
+        guard let t3 = blur.outputImage?.cropped(to: ext) else { return img }
+
+        let screen = CIFilter.screenBlendMode()
+        screen.inputImage = t3
+        screen.backgroundImage = img
+        return (screen.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func glow(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        let f = CIFilter.bloom()
+        f.inputImage = img.clampedToExtent()
+        f.radius = Float(14 * s * (0.5 + amount))
+        f.intensity = Float(amount * 1.2)
+        return (f.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func noise(_ ext: CGRect, scaleX: Double, scaleY: Double) -> CIImage? {
+        guard let n = CIFilter.randomGenerator().outputImage else { return nil }
+        let moved = n.transformed(by: CGAffineTransform(translationX: CGFloat(seed * 977.0), y: CGFloat(seed * 463.0)))
+        return moved
+            .transformed(by: CGAffineTransform(scaleX: CGFloat(scaleX), y: CGFloat(scaleY)))
+            .cropped(to: ext)
+    }
+
+    private func grain(_ img: CIImage, amount: Double, size: Double, s: Double, ext: CGRect) -> CIImage {
+        let g = max(1.0, (0.9 + size * 2.4) * s)
+        guard let n = noise(ext, scaleX: g, scaleY: g) else { return img }
+        let k = amount * 2.2
+        let m = CIFilter.colorMatrix()
+        m.inputImage = n
+        m.rVector = CIVector(x: CGFloat(k / 3), y: CGFloat(k / 3), z: CGFloat(k / 3), w: 0)
+        m.gVector = CIVector(x: CGFloat(k / 3), y: CGFloat(k / 3), z: CGFloat(k / 3), w: 0)
+        m.bVector = CIVector(x: CGFloat(k / 3), y: CGFloat(k / 3), z: CGFloat(k / 3), w: 0)
+        m.aVector = CIVector(x: 0, y: 0, z: 0, w: 0)
+        let bias = CGFloat(0.5 - k * 0.5)
+        m.biasVector = CIVector(x: bias, y: bias, z: bias, w: 1)
+        guard let grainImage = m.outputImage?.cropped(to: ext) else { return img }
+        let blend = CIFilter.softLightBlendMode()
+        blend.inputImage = grainImage
+        blend.backgroundImage = img
+        return (blend.outputImage ?? img).cropped(to: ext)
+    }
+
+    /// Imagen blanca/transparente con motas dispersas a partir de ruido.
+    private func specks(_ n: CIImage, channel: Int, threshold: Double, ext: CGRect) -> CIImage? {
+        let kk = 90.0
+        let row = CIVector(x: channel == 0 ? kk : 0, y: channel == 1 ? kk : 0, z: channel == 2 ? kk : 0, w: 0)
+        let m = CIFilter.colorMatrix()
+        m.inputImage = n
+        m.rVector = row
+        m.gVector = row
+        m.bVector = row
+        m.aVector = CIVector(x: 0, y: 0, z: 0, w: 0)
+        let b = CGFloat(-kk * threshold)
+        m.biasVector = CIVector(x: b, y: b, z: b, w: 1)
+        guard let t0 = m.outputImage else { return nil }
+        let clamp = CIFilter.colorClamp()
+        clamp.inputImage = t0
+        clamp.minComponents = CIVector(x: 0, y: 0, z: 0, w: 0)
+        clamp.maxComponents = CIVector(x: 1, y: 1, z: 1, w: 1)
+        return clamp.outputImage?.cropped(to: ext)
+    }
+
+    private func dust(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        guard let n = noise(ext, scaleX: max(1.5, 2.2 * s), scaleY: max(1.5, 2.2 * s)),
+              let sp = specks(n, channel: 0, threshold: 1 - 0.035 * amount, ext: ext) else { return img }
+        let screen = CIFilter.screenBlendMode()
+        screen.inputImage = sp
+        screen.backgroundImage = img
+        return (screen.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func scratches(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        guard let n = noise(ext, scaleX: max(1, 1.2 * s), scaleY: max(40, 140 * s)),
+              let sp = specks(n, channel: 1, threshold: 1 - 0.012 * amount, ext: ext) else { return img }
+        let screen = CIFilter.screenBlendMode()
+        screen.inputImage = sp
+        screen.backgroundImage = img
+        return (screen.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func lightLeak(_ img: CIImage, amount: Double, variant: Int, ext: CGRect) -> CIImage {
+        let w = ext.width, h = ext.height
+        let v = ((variant % 4) + 4) % 4
+        let centers: [CGPoint] = [
+            CGPoint(x: 0, y: h * 0.75), CGPoint(x: w, y: h * 0.3),
+            CGPoint(x: w * 0.5, y: h), CGPoint(x: 0, y: h * 0.1)
+        ]
+        let colors: [CIColor] = [
+            CIColor(red: 1.0, green: 0.35, blue: 0.05, alpha: CGFloat(0.95 * amount)),
+            CIColor(red: 1.0, green: 0.55, blue: 0.15, alpha: CGFloat(0.95 * amount)),
+            CIColor(red: 0.95, green: 0.2, blue: 0.35, alpha: CGFloat(0.95 * amount)),
+            CIColor(red: 1.0, green: 0.7, blue: 0.2, alpha: CGFloat(0.95 * amount))
+        ]
+        let g = CIFilter.radialGradient()
+        g.center = centers[v]
+        g.radius0 = 0
+        g.radius1 = Float(max(w, h) * 0.7)
+        g.color0 = colors[v]
+        g.color1 = CIColor(red: 0, green: 0, blue: 0, alpha: 0)
+        guard let leak = g.outputImage?.cropped(to: ext) else { return img }
+        let screen = CIFilter.screenBlendMode()
+        screen.inputImage = leak
+        screen.backgroundImage = img
+        return (screen.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func vignette(_ img: CIImage, amount: Double, ext: CGRect) -> CIImage {
+        let f = CIFilter.vignetteEffect()
+        f.inputImage = img
+        f.center = CGPoint(x: ext.midX, y: ext.midY)
+        f.radius = Float(min(ext.width, ext.height) * 0.85)
+        f.intensity = Float(amount)
+        f.falloff = 0.5
+        return (f.outputImage ?? img).cropped(to: ext)
+    }
+}
