@@ -27,7 +27,7 @@ final class PresetTests: XCTestCase {
         let r = try record("warm_film", "xmp")
         XCTAssertEqual(r.name, "Warm Film")
         let v = r.values
-        close(v[P.exposure], 0.35)
+        close(v[P.exposure], 0.35 * CRSMapper.exposureScale)
         close(v[P.contrast], 0.20)
         close(v[P.highlights], -0.30)
         close(v[P.shadows], 0.25)
@@ -38,7 +38,7 @@ final class PresetTests: XCTestCase {
         close(v[P.dehaze], 0.05)
         close(v[P.vibrance], 0.15)
         close(v[P.saturation], -0.08)
-        close(v[P.temp], 0.20)
+        close(v[P.temp], 0.20 * CRSMapper.temperatureScale)
         close(v[P.tint], -0.06)
         // HSL
         close(v[P.hsl("orange", "h")], 0.10)
@@ -92,7 +92,7 @@ final class PresetTests: XCTestCase {
     func testAdobeProfileWarnsAndIgnoresNestedLookParameters() throws {
         let r = try record("adobe_profile", "xmp")
         XCTAssertTrue(r.warnings.contains(CRSMapper.adobeProfileWarning))
-        close(r.values[P.exposure], -0.20)     // no +4.00 del bloque Look
+        close(r.values[P.exposure], -0.20 * CRSMapper.exposureScale)     // no +4.00 del bloque Look
         close(r.values[P.contrast], 0.10)      // no +0.99 del Parameters anidado
     }
 
@@ -113,7 +113,7 @@ final class PresetTests: XCTestCase {
     func testDNGEmbeddedXMP() throws {
         let r = try record("mobile_preset", "dng")
         XCTAssertEqual(r.name, "Mobile Fade")
-        close(r.values[P.exposure], 0.50)
+        close(r.values[P.exposure], 0.50 * CRSMapper.exposureScale)
         close(r.values[P.contrast], -0.12)
         close(r.values[P.saturation], 0.10)
         close(r.values[P.grainAmount], 0.10)
@@ -126,7 +126,7 @@ final class PresetTests: XCTestCase {
     func testLRTemplate() throws {
         let r = try record("classic", "lrtemplate")
         XCTAssertEqual(r.name, "Cross Old")
-        close(r.values[P.exposure], 0.25)
+        close(r.values[P.exposure], 0.25 * CRSMapper.exposureScale)
         close(r.values[P.contrast], 0.15)
         close(r.values[P.saturation], -0.12)
         close(r.values[P.hsl("green", "h")], -0.20)
@@ -166,9 +166,9 @@ final class PresetTests: XCTestCase {
         var base = DevelopParams()
         base[P.exposure] = -1
         let full = PresetMerge.apply(r, to: base, amount: 1)
-        close(full[P.exposure], 0.35)
+        close(full[P.exposure], 0.35 * CRSMapper.exposureScale)
         let half = PresetMerge.apply(r, to: base, amount: 0.5)
-        close(half[P.exposure], (-1 + 0.35) / 2)
+        close(half[P.exposure], (-1 + 0.35 * CRSMapper.exposureScale) / 2)
         close(half[P.contrast], 0.10)
         let none = PresetMerge.apply(r, to: base, amount: 0)
         XCTAssertEqual(none.values, base.values)

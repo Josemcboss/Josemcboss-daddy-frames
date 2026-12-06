@@ -13,6 +13,10 @@ enum CRSMapper {
     static let gradingWarning = "La mezcla y el balance del color grading no se replican; el resultado puede variar un poco."
 
     static let grainScale = 0.005
+    /// Calibración medida contra Lightroom (misma foto, mismo preset): con la misma cifra, la exposición
+    /// y la temperatura de Lightroom se ven unas 2.5 veces más fuertes que en nuestro motor.
+    static let exposureScale = 2.5
+    static let temperatureScale = 2.5
 
     private static func clamp(_ x: Double, _ lo: Double = -1, _ hi: Double = 1) -> Double { min(max(x, lo), hi) }
 
@@ -29,7 +33,7 @@ enum CRSMapper {
         }
 
         // Básicos
-        put(P.exposure, ["Exposure2012", "Exposure"], scale: 1, lo: -2, hi: 2)
+        put(P.exposure, ["Exposure2012", "Exposure"], scale: exposureScale, lo: -2, hi: 2)
         put(P.contrast, ["Contrast2012", "Contrast"], scale: 0.01)
         put(P.highlights, ["Highlights2012"], scale: 0.01)
         put(P.shadows, ["Shadows2012"], scale: 0.01)
@@ -43,7 +47,7 @@ enum CRSMapper {
 
         // Balance de blancos: solo lo relativo. La temperatura absoluta es la de la foto original
         // (los presets .dng la traen), no una intención del preset, así que se ignora.
-        if let t = raw.num("IncrementalTemperature") { out.values[P.temp] = clamp(t / 100) }
+        if let t = raw.num("IncrementalTemperature") { out.values[P.temp] = clamp(t / 100 * temperatureScale) }
         if let t = raw.num("IncrementalTint") { out.values[P.tint] = clamp(t / 100) }
 
         if raw.flag("ConvertToGrayscale") { out.values[P.saturation] = -1 }

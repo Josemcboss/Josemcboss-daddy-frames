@@ -12,7 +12,7 @@ enum XMPExporter {
             if value != 0 { attrs.append((crs, signed(value * scale))) }
         }
 
-        if v(P.exposure) != 0 { attrs.append(("Exposure2012", String(format: "%+.2f", v(P.exposure)))) }
+        if v(P.exposure) != 0 { attrs.append(("Exposure2012", String(format: "%+.2f", v(P.exposure) / CRSMapper.exposureScale))) }
         add("Contrast2012", v(P.contrast))
         add("Highlights2012", v(P.highlights))
         add("Shadows2012", v(P.shadows))
@@ -23,7 +23,7 @@ enum XMPExporter {
         add("Dehaze", v(P.dehaze))
         add("Vibrance", v(P.vibrance))
         add("Saturation", v(P.saturation))
-        add("IncrementalTemperature", v(P.temp))
+        add("IncrementalTemperature", v(P.temp) / CRSMapper.temperatureScale)
         add("IncrementalTint", v(P.tint))
 
         let bandNames = ["Red", "Orange", "Yellow", "Green", "Aqua", "Blue", "Purple", "Magenta"]
