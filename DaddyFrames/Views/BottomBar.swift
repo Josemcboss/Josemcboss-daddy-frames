@@ -19,8 +19,8 @@ struct BottomBar: View {
                         }
                     }
                 }
+                .helpBadge("lens")
             }
-            .helpBadge("lens")
 
             evRow
 
