@@ -22,7 +22,12 @@ struct ShootView: View {
             DevelopView(record: record)
         }
         .sheet(isPresented: $model.showEdits) {
-            EditsListView { model.developRecord = $0 }
+            EditsListView { record in
+                Task {
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                    model.developRecord = record
+                }
+            }
         }
         .onChange(of: scenePhase) { _, phase in model.scenePhaseChanged(phase) }
     }

@@ -37,3 +37,10 @@ DaddyFrames/
 - Con RAW activo se guarda la foto procesada + DNG como recurso alterno del mismo asset. El flash no aplica en captura RAW.
 - App sólo vertical por ahora.
 - Sin firma, sin entitlements, sin capacidades de pago.
+
+## Decisiones de Fase 2
+
+- Edición no destructiva: se guarda `edit.json` con parámetros (diccionario plano + curvas) junto al original en `Documents/Edits/<id>/`. Nunca se guardan píxeles editados.
+- Todo el color/tono (luz, curvas, HSL, grading, calibración) se hornea en una LUT 3D de 33³ en CPU y se aplica con `CIColorCubeWithColorSpace`; los efectos usan filtros integrados de Core Image (sin kernels Metal propios).
+- Los looks son sólo parámetros de partida (`FilmLooks.swift`): al elegir uno se pueden ajustar todos los controles.
+- Entradas al revelado: miniatura de la última foto, importar desde Fotos, y lista de ediciones (la librería completa llega en la Fase 4).
