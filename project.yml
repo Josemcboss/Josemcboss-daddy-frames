@@ -27,6 +27,8 @@ targets:
           - UIInterfaceOrientationPortrait
         UIStatusBarHidden: true
         ITSAppUsesNonExemptEncryption: false
+        LSApplicationQueriesSchemes:
+          - instagram-stories
         NSCameraUsageDescription: "Daddy Frames necesita la cámara para mostrar el visor y tomar tus fotos."
         NSMicrophoneUsageDescription: "Daddy Frames usa el micrófono para grabar el sonido de tus videos."
         NSPhotoLibraryAddUsageDescription: "Daddy Frames guarda tus fotos en el carrete."

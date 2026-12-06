@@ -22,7 +22,7 @@ enum EditStore {
 
     static func dir(_ id: String) -> URL { root.appendingPathComponent(id, isDirectory: true) }
 
-    static func create(original: Data, raw: Data?) -> EditRecord? {
+    static func create(original: Data, raw: Data?, source: String = "camera") -> EditRecord? {
         let id = UUID().uuidString
         let d = dir(id)
         do {
@@ -32,7 +32,7 @@ enum EditStore {
         } catch { return nil }
         let record = EditRecord(id: id, created: Date(), params: DevelopParams(),
                                 hasRaw: raw != nil, seed: Double.random(in: 0..<1))
-        save(record)
+        save(record, source: source)
         if let ci = DevelopEngine.downsampled(original, maxSide: 360),
            let cg = CIContext().createCGImage(ci, from: ci.extent) {
             saveThumbnail(UIImage(cgImage: cg), id: id)
@@ -40,11 +40,48 @@ enum EditStore {
         return record
     }
 
-    static func save(_ record: EditRecord) {
+    static func save(_ record: EditRecord, source: String = "camera") {
         let enc = JSONEncoder()
         enc.dateEncodingStrategy = .iso8601
         guard let data = try? enc.encode(record) else { return }
         try? data.write(to: dir(record.id).appendingPathComponent("edit.json"), options: .atomic)
+        LibraryStore.upsert(record, source: source)
+    }
+
+    static func rawData(_ record: EditRecord) -> Data? {
+        try? Data(contentsOf: dir(record.id).appendingPathComponent("raw.dng"))
+    }
+
+    /// `true` si la base actual ya es el revelado del RAW (existe copia del JPEG de la cámara).
+    static func isFromRaw(_ record: EditRecord) -> Bool {
+        FileManager.default.fileExists(atPath: dir(record.id).appendingPathComponent("original-camera.jpg").path)
+    }
+
+    /// Cambia la base de la edición por un JPEG revelado del RAW, guardando el de la cámara una sola vez.
+    static func useRawBase(_ record: EditRecord, jpeg: Data) -> Bool {
+        let d = dir(record.id)
+        let orig = d.appendingPathComponent("original.jpg")
+        let backup = d.appendingPathComponent("original-camera.jpg")
+        do {
+            if !FileManager.default.fileExists(atPath: backup.path) {
+                try FileManager.default.copyItem(at: orig, to: backup)
+            }
+            try jpeg.write(to: orig, options: .atomic)
+            return true
+        } catch { return false }
+    }
+
+    /// Vuelve al JPEG de la cámara.
+    static func useCameraBase(_ record: EditRecord) -> Bool {
+        let d = dir(record.id)
+        let orig = d.appendingPathComponent("original.jpg")
+        let backup = d.appendingPathComponent("original-camera.jpg")
+        guard let data = try? Data(contentsOf: backup) else { return false }
+        do {
+            try data.write(to: orig, options: .atomic)
+            try FileManager.default.removeItem(at: backup)
+            return true
+        } catch { return false }
     }
 
     static func loadAll() -> [EditRecord] {
@@ -80,5 +117,6 @@ enum EditStore {
 
     static func delete(_ record: EditRecord) {
         try? FileManager.default.removeItem(at: dir(record.id))
+        LibraryStore.remove(id: record.id)
     }
 }

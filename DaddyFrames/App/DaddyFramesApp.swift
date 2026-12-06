@@ -4,9 +4,12 @@ import SwiftUI
 struct DaddyFramesApp: App {
     @StateObject private var library = PresetLibrary.shared
 
+    init() { LibraryStore.migrateExisting() }
+
     var body: some Scene {
         WindowGroup {
             ShootView()
+                .modelContainer(LibraryStore.container)
                 .preferredColorScheme(.dark)
                 .statusBarHidden(true)
                 .overlay(alignment: .top) {
