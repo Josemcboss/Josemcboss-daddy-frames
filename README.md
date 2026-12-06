@@ -33,7 +33,13 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Exporta tus looks como `.xmp` para Lightroom (o con efectos propios para otro Daddy Frames).
 - Los presets en vivo en el visor llegan con los looks en vivo de la Cámara Pro.
 
-**Próximamente (en este orden):** marcos y fecha, librería, Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+**Acabado (marcos y fecha)**
+- Pestaña MARCO en el revelado: Plain, White, Paper, Black, Negative (tira de película) y Specs, que imprime lente, apertura, velocidad e ISO desde el EXIF de la foto.
+- Grosor ajustable; en Pro, fondo oscuro para Specs.
+- Sello de fecha estilo cámara de rollo con la fecha de la toma: 3 formatos, 4 colores; en Pro, esquina y tamaño.
+- Marco y sello son parámetros: se pueden quitar o cambiar cuando quieras, y la exportación sale a resolución completa con el marco.
+
+**Próximamente (en este orden):** librería, Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
 
 **Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
 

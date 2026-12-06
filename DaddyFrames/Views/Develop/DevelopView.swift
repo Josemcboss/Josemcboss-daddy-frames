@@ -96,7 +96,7 @@ struct DevelopView: View {
             ForEach(DevTab.allCases.filter { pro || $0 != .curves }) { t in
                 Button { tab = t } label: {
                     Text(t.rawValue)
-                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .font(.system(size: 10, weight: .bold, design: .monospaced))
                         .foregroundStyle(tab == t ? Theme.amber : Theme.dim)
                         .frame(maxWidth: .infinity, minHeight: 38)
                         .overlay(alignment: .bottom) {
@@ -117,6 +117,7 @@ struct DevelopView: View {
         case .color: ColorPanel(session: session)
         case .curves: CurvesPanel(session: session)
         case .effects: EffectsPanel(session: session)
+        case .finish: FinishPanel(session: session)
         }
     }
 }

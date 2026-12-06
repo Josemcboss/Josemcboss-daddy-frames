@@ -27,7 +27,7 @@ DaddyFrames/
 1. **SHOOT** (hecha) — visor, tap para enfocar/exponer, EV, flash, frontal/trasera, lentes y zoom, ratios, cuadrícula, RAW/ProRAW, obturación e ISO manuales.
 2. **DEVELOP** (hecha) — looks desarmables, luz, color (HSL, grading, curvas, calibración), efectos, Tone Fusion, importar RAW externos (DNG, CR2, CR3, NEF, RAF, ARW, FFF); edición no destructiva.
 3. **PRESETS DE LIGHTROOM** (nueva, en prueba) — importar .xmp, .dng con preset incrustado, .zip y .lrtemplate; parser crs: → motor; avisos si usan perfil de Adobe o máscaras; exportar .xmp; colecciones, favoritos, miniaturas, intensidad 0–100 %; Vibrance, Dehaze, Textura, Claridad, Nitidez y Reducción de ruido. Los presets en vivo en el visor (A6) se hacen en la fase 7 junto a los looks en vivo.
-4. **FINISH** — marcos (Plain, White, Paper, Black, Negative, Specs con EXIF) y sello de fecha.
+4. **FINISH** (hecha, en prueba) — marcos (Plain, White, Paper, Black, Negative, Specs con EXIF) y sello de fecha.
 5. **KEEP** — librería SwiftData con cada edición sobre el original/RAW; importar, guardar, compartir.
 6. **EDICIÓN INTELIGENTE** (nueva, sección B de Lightroom, todo en el dispositivo) — acciones rápidas (Auto), máscaras con Vision (sujeto, cielo, fondo) y manuales (pincel, lineal, radial), presets adaptativos, bokeh con profundidad, borrador de objetos (relleno clásico; LaMa solo si el tamaño lo permite y tras avisar), recorte/enderezar/perspectiva con proporciones de redes, edición por lotes (copiar/pegar ajustes), historial con deshacer/rehacer y antes/después, compartir presets como archivo. Sin Generative Expand.
 7. **CÁMARA PRO** — Process Zero / Foto Natural, looks y presets en vivo en el visor, focus peaking y loupe, balance de blancos manual con presets, guías (tercios, áurea, rabatment, centro, horizonte), macro automático, histograma y zebras, lectura técnica del hardware, HUD interactivo.
@@ -71,3 +71,12 @@ DaddyFrames/
 - Se ignora el contenido de `crs:Look` (perfil con LUT de Adobe) y de las máscaras/correcciones locales, con aviso en español.
 - Exportar `.xmp`: formato "Para Lightroom" (solo atributos `crs:`; el fade se aproxima levantando los negros de la curva) o "con efectos propios", que añade atributos `df:` (halación, light leaks…) que Lightroom ignora y Daddy Frames recupera.
 - Tests: target `DaddyFramesTests` (XCTest, simulador) en el job `test` de Actions.
+
+## Decisiones de Finish (marcos y sello)
+
+- Marco y sello son parámetros de la edición (`frame.*`, `stamp.*` en `DevelopParams`), nunca píxeles: se pueden quitar o cambiar en cualquier momento. Se dibujan al final del pipeline (`Finish/FrameRenderer.swift`) sobre la foto ya revelada.
+- Todas las medidas salen del lado corto de la foto, así la vista previa y la exportación a resolución completa se ven igual. La exportación sale más grande (foto + marco).
+- Specs lee del EXIF del original (`PhotoInfo`): lente (o modelo de cámara), focal equivalente, apertura, velocidad e ISO. Si falta algo se omite; si no hay nada dice "Sin datos EXIF".
+- El sello usa la fecha de la toma (`DateTimeOriginal`); si la foto no la trae, la fecha de creación de la edición. Formatos: '24 12 06, 06 12 '24, 2024.12.06. Colores: naranja, rojo, amarillo, blanco.
+- Elegir un look conserva el marco y el sello. Los presets guardados desde la edición no incluyen marco ni sello (no son color).
+- Fácil: estilo, grosor, sello con formato y color. Pro: además fondo oscuro de Specs, esquina y tamaño del sello.
