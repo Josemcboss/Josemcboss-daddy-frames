@@ -53,7 +53,7 @@ final class PresetTests: XCTestCase {
         close(v[P.grade("m", "hue")], 30.0 / 360)
         close(v[P.grade("m", "sat")], 0.12)
         // Efectos
-        close(v[P.grainAmount], 0.35)
+        close(v[P.grainAmount], 0.175)
         close(v[P.grainSize], 0.30)
         close(v[P.vignette], 0.20)
         close(v[P.sharpness], 0.30)
@@ -75,10 +75,10 @@ final class PresetTests: XCTestCase {
         XCTAssertEqual(r.name, "Mono Grit")
         close(r.values[P.saturation], -1)
         close(r.values[P.contrast], 0.30)
-        // Temperatura absoluta solo porque WhiteBalance es Custom
-        close(r.values[P.temp], 1000.0 / 3000, accuracy: 0.001)
-        close(r.values[P.tint], 0.1, accuracy: 0.001)
-        XCTAssertTrue(r.warnings.contains(CRSMapper.temperatureWarning))
+        // La temperatura absoluta (de la foto original) se ignora
+        XCTAssertNil(r.values[P.temp])
+        XCTAssertNil(r.values[P.tint])
+        XCTAssertTrue(r.warnings.filter { $0 == CRSMapper.gradingWarning }.count == 1)
         XCTAssertTrue(r.warnings.contains(CRSMapper.gradingWarning))
         XCTAssertEqual(r.curves["r"]?.count, 3)
         let master = try XCTUnwrap(r.curves["rgb"])
@@ -116,7 +116,7 @@ final class PresetTests: XCTestCase {
         close(r.values[P.exposure], 0.50)
         close(r.values[P.contrast], -0.12)
         close(r.values[P.saturation], 0.10)
-        close(r.values[P.grainAmount], 0.20)
+        close(r.values[P.grainAmount], 0.10)
         XCTAssertEqual(r.curves["rgb"]?.count, 2)
         XCTAssertEqual(r.source, "dng")
     }

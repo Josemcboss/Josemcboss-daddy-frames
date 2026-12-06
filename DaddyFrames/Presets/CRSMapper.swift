@@ -11,7 +11,8 @@ enum CRSMapper {
     static let adobeProfileWarning = "Este preset usa un perfil de Adobe; el resultado es aproximado."
     static let localWarning = "Este preset incluye ajustes locales (máscaras) que no se aplican."
     static let gradingWarning = "La mezcla y el balance del color grading no se replican; el resultado puede variar un poco."
-    static let temperatureWarning = "Temperatura absoluta: se aproximó respecto a 5500 K."
+
+    static let grainScale = 0.005
 
     private static func clamp(_ x: Double, _ lo: Double = -1, _ hi: Double = 1) -> Double { min(max(x, lo), hi) }
 
@@ -40,18 +41,10 @@ enum CRSMapper {
         put(P.vibrance, ["Vibrance"], scale: 0.01)
         put(P.saturation, ["Saturation"], scale: 0.01)
 
-        // Balance de blancos: lo relativo se aplica; lo absoluto solo si el preset lo fija a propósito.
-        if let t = raw.num("IncrementalTemperature") {
-            out.values[P.temp] = clamp(t / 100)
-        } else if raw.scalars["WhiteBalance"] == "Custom", let k = raw.num("Temperature"), k > 1000 {
-            out.values[P.temp] = clamp((k - 5500) / 3000)
-            out.warnings.append(temperatureWarning)
-        }
-        if let t = raw.num("IncrementalTint") {
-            out.values[P.tint] = clamp(t / 100)
-        } else if raw.scalars["WhiteBalance"] == "Custom", let t = raw.num("Tint") {
-            out.values[P.tint] = clamp(t / 150)
-        }
+        // Balance de blancos: solo lo relativo. La temperatura absoluta es la de la foto original
+        // (los presets .dng la traen), no una intención del preset, así que se ignora.
+        if let t = raw.num("IncrementalTemperature") { out.values[P.temp] = clamp(t / 100) }
+        if let t = raw.num("IncrementalTint") { out.values[P.tint] = clamp(t / 100) }
 
         if raw.flag("ConvertToGrayscale") { out.values[P.saturation] = -1 }
 
@@ -75,7 +68,8 @@ enum CRSMapper {
         mapGrading(raw, &out)
 
         // Efectos
-        put(P.grainAmount, ["GrainAmount"], scale: 0.01, lo: 0, hi: 1)
+        // Nuestro grano es más fuerte que el de Lightroom: 100 de Lightroom equivale a 0.5 aquí.
+        put(P.grainAmount, ["GrainAmount"], scale: grainScale, lo: 0, hi: 0.5)
         put(P.grainSize, ["GrainSize"], scale: 0.01, lo: 0, hi: 1)
         if let v = raw.num("PostCropVignetteAmount") { out.values[P.vignette] = clamp(-v / 100, 0, 1) }
         put(P.sharpness, ["Sharpness"], scale: 1.0 / 150, lo: 0, hi: 1)

@@ -66,7 +66,7 @@ DaddyFrames/
 
 - Solo se importan presets que el usuario ya tiene; el repositorio no incluye presets, perfiles ni assets de Adobe. Los archivos de prueba (`DaddyFramesTests/Fixtures`) están hechos a mano.
 - Un preset guardado conserva sus valores (incluidos ceros explícitos, que reinician ese control) y sus curvas en `Documents/Presets/<id>.json`. Se aplica sobre los ajustes actuales; la intensidad mezcla entre los ajustes de antes y los del preset. Si se toca otro control, el preset queda fijo.
-- Conversión de escalas: sliders de Lightroom (−100…100) → −1…1; exposición limitada a ±2 EV; color grading con tono 0–360 → 0–1; temperatura/tinte relativos (`IncrementalTemperature/Tint`); las absolutas solo si `WhiteBalance="Custom"`.
+- Conversión de escalas: sliders de Lightroom (−100…100) → −1…1; exposición limitada a ±2 EV; color grading con tono 0–360 → 0–1; temperatura/tinte solo relativos (`IncrementalTemperature/Tint`); la temperatura absoluta se ignora porque es la de la foto original. El grano de Lightroom se escala ×0.5 (nuestro grano es más fuerte).
 - Aproximaciones: curva paramétrica → se suma a la curva RGB; Claridad/Textura/Nitidez con máscara de enfoque; Dehaze con contraste, negros y saturación; mezcla y balance del color grading se ignoran (con aviso).
 - Se ignora el contenido de `crs:Look` (perfil con LUT de Adobe) y de las máscaras/correcciones locales, con aviso en español.
 - Exportar `.xmp`: formato "Para Lightroom" (solo atributos `crs:`; el fade se aproxima levantando los negros de la curva) o "con efectos propios", que añade atributos `df:` (halación, light leaks…) que Lightroom ignora y Daddy Frames recupera.

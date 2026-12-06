@@ -48,7 +48,7 @@ enum XMPExporter {
         grade("h", hue: "SplitToningHighlightHue", sat: "SplitToningHighlightSaturation", lum: "ColorGradeHighlightLum")
 
         if v(P.grainAmount) > 0 {
-            attrs.append(("GrainAmount", String(Int((v(P.grainAmount) * 100).rounded()))))
+            attrs.append(("GrainAmount", String(Int(min(v(P.grainAmount) / CRSMapper.grainScale, 100).rounded()))))
             attrs.append(("GrainSize", String(Int((v(P.grainSize) * 100).rounded()))))
             attrs.append(("GrainFrequency", "50"))
         }
