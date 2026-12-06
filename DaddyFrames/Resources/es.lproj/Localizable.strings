@@ -451,3 +451,98 @@
 "help.adaptive.title" = "Preset adaptativo";
 "help.adaptive.what" = "Al aplicar un preset, ajusta un poco la exposición y el balance de color a esta foto para que no salga ni muy oscura ni con dominante.";
 "help.adaptive.when" = "Actívalo cuando un preset funciona bien en unas fotos y mal en otras.";
+
+/* ===== Cámara Pro (fase 7) ===== */
+
+"guide.thirds" = "Tercios";
+"guide.golden" = "Proporción áurea";
+"guide.rabatment" = "Rabatment";
+"guide.center" = "Centro";
+"guide.horizon" = "Horizonte";
+
+"wb.auto" = "AUTO";
+"wb.tungsten" = "Tungsteno";
+"wb.fluorescent" = "Fluorescente";
+"wb.sun" = "Sol";
+"wb.cloudy" = "Nublado";
+"wb.shade" = "Sombra";
+
+"tools.look" = "LOOK";
+"tools.guides" = "GUÍAS";
+"tools.natural" = "NATURAL";
+"tools.hist" = "HISTOG.";
+"tools.zebras" = "ZEBRAS";
+"tools.peaking" = "PEAKING";
+"tools.loupe" = "LUPA";
+"tools.macro" = "MACRO";
+
+"look.title" = "Look en vivo";
+"look.none" = "Sin look";
+"look.films" = "Looks de película";
+"look.presets" = "Mis presets";
+
+"hud.ev" = "EXPOS.";
+"hud.tint" = "TINTE";
+"hud.manual" = "MANUAL";
+"hud.auto" = "AUTO";
+"hud.focusDist" = "ENFOQUE";
+"hud.noManualFocus" = "Este modelo no permite enfoque manual.";
+"hud.peakingHint" = "Activa PEAKING y LUPA para ver qué está nítido.";
+
+"tech.lens" = "Cámara";
+"tech.exposure" = "Exposición";
+"tech.focal" = "Focal equivalente";
+"tech.wb" = "Balance de blancos";
+"tech.focus" = "Enfoque";
+"tech.minFocus" = "mín. %d cm";
+"tech.resolution" = "Resolución";
+"tech.macro" = "Macro automático";
+"tech.supported" = "Disponible";
+"tech.unsupported" = "No disponible";
+"tech.battery" = "Batería";
+"tech.thermal" = "Temperatura";
+"tech.thermal.nominal" = "Normal";
+"tech.thermal.fair" = "Tibio";
+"tech.thermal.serious" = "Caliente";
+"tech.thermal.critical" = "Muy caliente";
+
+"toast.noManualFocus" = "Este modelo no permite enfoque manual.";
+"toast.noMacro" = "Este modelo no cambia solo a macro (necesita iPhone 13 Pro o posterior).";
+"toast.naturalOn" = "Foto natural: sin procesado extra de Apple";
+"toast.naturalOff" = "Foto natural desactivada";
+
+"help.liveLook.title" = "Look en vivo";
+"help.liveLook.what" = "Ve en el visor cómo quedará un look o un preset antes de disparar. La foto se guarda original y el look queda como edición: lo puedes cambiar o quitar después.";
+"help.liveLook.when" = "Para componer pensando en el color final. Los presets con máscaras las aplican al revelar, no en el visor.";
+
+"help.guides.title" = "Guías";
+"help.guides.what" = "Líneas de ayuda: tercios, proporción áurea, rabatment (cuadrados desde los extremos), centro y horizonte con el nivel del teléfono.";
+"help.guides.when" = "Tercios para el día a día; horizonte para paisajes; centro para simetría.";
+
+"help.processZero.title" = "Foto natural (Process Zero)";
+"help.processZero.what" = "Evita el procesado extra de Apple (HDR, realce de detalle). Si tu iPhone tiene RAW, la foto se revela directamente del RAW; si no, se pide la captura más directa posible.";
+"help.processZero.when" = "Cuando quieras un aspecto más natural, con más contraste y grano real. Se ve distinto a la foto normal del iPhone.";
+
+"help.histogram.title" = "Histograma";
+"help.histogram.what" = "Gráfica de cuánta luz hay en cada tono, de sombras (izquierda) a luces (derecha), en blanco y por colores.";
+"help.histogram.when" = "Si todo se pega a la derecha, se quema; si se pega a la izquierda, queda muy oscura.";
+
+"help.zebras.title" = "Zebras";
+"help.zebras.what" = "Dibuja rayas sobre las zonas casi blancas, que se van a quemar.";
+"help.zebras.when" = "Bajo sol fuerte o ventanas: baja la exposición hasta que las rayas desaparezcan.";
+
+"help.peaking.title" = "Focus peaking";
+"help.peaking.what" = "Resalta en amarillo los bordes que están enfocados.";
+"help.peaking.when" = "Con enfoque manual o macro, para confirmar que lo importante está nítido.";
+
+"help.loupe.title" = "Lupa";
+"help.loupe.what" = "Muestra ampliado el punto donde tocaste para enfocar.";
+"help.loupe.when" = "Junto al peaking, para afinar el enfoque manual en detalles pequeños.";
+
+"help.macro.title" = "Macro automático";
+"help.macro.what" = "Cambia solo a la lente gran angular cuando acercas mucho el teléfono al sujeto. Solo existe en iPhone 13 Pro y posteriores.";
+"help.macro.when" = "Para flores, comida o detalles. Si te molesta que cambie de lente, desactívalo.";
+
+"help.hud.title" = "Panel de datos";
+"help.hud.what" = "Muestra ISO, velocidad, balance de blancos, exposición y enfoque. Toca uno para cambiarlo; la «i» da la lectura técnica del teléfono.";
+"help.hud.when" = "Para controlar la cámara a mano sin salir del visor.";

@@ -2,12 +2,16 @@ import AVFoundation
 import UIKit
 
 /// Envuelve AVCaptureSession. Toda la configuración corre en `queue`.
-final class CameraService: NSObject {
+final class CameraService: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     let session = AVCaptureSession()
     weak var previewLayer: AVCaptureVideoPreviewLayer?
 
     private let queue = DispatchQueue(label: "com.josemcboss.daddyframes.camera")
     private let photoOutput = AVCapturePhotoOutput()
+    private let videoOutput = AVCaptureVideoDataOutput()
+    private let frameQueue = DispatchQueue(label: "com.josemcboss.daddyframes.frames", qos: .userInitiated)
+    /// Fotogramas para el visor en vivo (histograma, zebras, peaking, looks). Se llama en `frameQueue`.
+    var onFrame: ((CVPixelBuffer) -> Void)?
     private var device: AVCaptureDevice?
     private var input: AVCaptureDeviceInput?
     private var manualExposure = false
@@ -62,7 +66,18 @@ final class CameraService: NSObject {
             }
             self.photoOutput.maxPhotoQualityPrioritization = .quality
             self.photoOutput.isAppleProRAWEnabled = self.photoOutput.isAppleProRAWSupported
+            if !self.session.outputs.contains(self.videoOutput), self.session.canAddOutput(self.videoOutput) {
+                self.videoOutput.videoSettings = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_32BGRA]
+                self.videoOutput.alwaysDiscardsLateVideoFrames = true
+                self.videoOutput.setSampleBufferDelegate(self, queue: self.frameQueue)
+                self.session.addOutput(self.videoOutput)
+            }
             self.session.commitConfiguration()
+            if let c = self.videoOutput.connection(with: .video) {
+                if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
+                c.automaticallyAdjustsVideoMirroring = false
+                if c.isVideoMirroringSupported { c.isVideoMirrored = (position == .front) }
+            }
 
             let caps = Self.capabilities(for: dev, output: self.photoOutput)
             do {
@@ -249,9 +264,116 @@ final class CameraService: NSObject {
         }
     }
 
+    // MARK: - Visor en vivo
+
+    func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
+        guard let handler = onFrame, let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
+        handler(pb)
+    }
+
+    // MARK: - Balance de blancos, enfoque manual y macro
+
+    /// `kelvin` nil = automático.
+    func setWhiteBalance(kelvin: Float?, tint: Float) {
+        queue.async {
+            guard let d = self.device else { return }
+            do {
+                try d.lockForConfiguration()
+                if let k = kelvin, d.isWhiteBalanceModeSupported(.locked) {
+                    let t = AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(
+                        temperature: min(max(k, WBPreset.minKelvin), WBPreset.maxKelvin),
+                        tint: min(max(tint, -150), 150))
+                    var g = d.deviceWhiteBalanceGains(for: t)
+                    let m = d.maxWhiteBalanceGain
+                    g.redGain = min(max(g.redGain, 1), m)
+                    g.greenGain = min(max(g.greenGain, 1), m)
+                    g.blueGain = min(max(g.blueGain, 1), m)
+                    d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
+                } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                    d.whiteBalanceMode = .continuousAutoWhiteBalance
+                }
+                d.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    var supportsManualFocus: Bool { device?.isLockingFocusWithCustomLensPositionSupported ?? false }
+
+    /// `position` nil = enfoque automático continuo; 0 = cerca, 1 = lejos.
+    func setLensPosition(_ position: Float?) {
+        queue.async {
+            guard let d = self.device else { return }
+            do {
+                try d.lockForConfiguration()
+                if let p = position, d.isLockingFocusWithCustomLensPositionSupported {
+                    d.setFocusModeLocked(lensPosition: min(max(p, 0), 1), completionHandler: nil)
+                } else if d.isFocusModeSupported(.continuousAutoFocus) {
+                    d.focusMode = .continuousAutoFocus
+                }
+                d.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    /// El cambio automático a la lente gran angular al enfocar muy cerca (macro) depende del modelo.
+    var macroSupported: Bool {
+        guard let d = device else { return false }
+        return d.isVirtualDevice && d.primaryConstituentDeviceSwitchingBehavior != .unsupported
+    }
+
+    func setMacroAuto(_ on: Bool) {
+        queue.async {
+            guard let d = self.device, d.isVirtualDevice,
+                  d.primaryConstituentDeviceSwitchingBehavior != .unsupported else { return }
+            do {
+                try d.lockForConfiguration()
+                if on {
+                    d.setPrimaryConstituentDeviceSwitchingBehavior(.auto, restrictedSwitchingBehaviorConditions: [])
+                } else {
+                    d.setPrimaryConstituentDeviceSwitchingBehavior(.restricted, restrictedSwitchingBehaviorConditions: [.videoZoomChanged])
+                }
+                d.unlockForConfiguration()
+            } catch {}
+        }
+    }
+
+    func readout() -> DeviceReadout? {
+        guard let d = device else { return nil }
+        var r = DeviceReadout()
+        r.lens = d.localizedName
+        r.iso = d.iso
+        r.shutter = CMTimeGetSeconds(d.exposureDuration)
+        r.aperture = d.lensAperture
+        let fov = Double(d.activeFormat.videoFieldOfView) * .pi / 180
+        if fov > 0.1 {
+            let base = max(Double(d.virtualDeviceSwitchOverVideoZoomFactors.first?.doubleValue ?? 1), 1)
+            let hasUltra = d.constituentDevices.contains { $0.deviceType == .builtInUltraWideCamera }
+            r.focalEquivalent = 17.3 / tan(fov / 2) * Double(d.videoZoomFactor) / (hasUltra ? base : 1)
+        }
+        r.lensPosition = d.lensPosition
+        let g = d.deviceWhiteBalanceGains
+        let m = d.maxWhiteBalanceGain
+        if g.redGain >= 1, g.greenGain >= 1, g.blueGain >= 1, g.redGain <= m, g.greenGain <= m, g.blueGain <= m {
+            r.kelvin = d.temperatureAndTintValues(for: g).temperature
+        }
+        r.ev = d.exposureTargetBias
+        r.minFocusMM = Int(d.minimumFocusDistance)
+        let dims = CMVideoFormatDescriptionGetDimensions(d.activeFormat.formatDescription)
+        r.resolution = "\(dims.width)×\(dims.height)"
+        r.macroSupported = d.isVirtualDevice && d.primaryConstituentDeviceSwitchingBehavior != .unsupported
+        return r
+    }
+
     // MARK: - Captura
 
-    func capture(flash: AVCaptureDevice.FlashMode, raw: Bool, ratio: CGFloat,
+    private static func bayerRawFormat(_ output: AVCapturePhotoOutput) -> OSType? {
+        output.availableRawPhotoPixelFormatTypes.first { !AVCapturePhotoOutput.isAppleProRAWPixelFormat($0) }
+    }
+
+    /// `processZero`: sin procesado computacional de Apple. Si el modelo tiene RAW normal se revela
+    /// el RAW directamente; si no, se pide la captura más directa posible.
+    func capture(flash: AVCaptureDevice.FlashMode, raw: Bool, processZero: Bool = false, ratio: CGFloat,
+                 look: DevelopParams? = nil,
                  completion: @escaping (Result<EditRecord?, Error>) -> Void) {
         queue.async {
             if let connection = self.photoOutput.connection(with: .video),
@@ -260,7 +382,11 @@ final class CameraService: NSObject {
             }
 
             let settings: AVCapturePhotoSettings
-            if raw, let rawType = Self.pickRawFormat(self.photoOutput) {
+            if processZero, let bayer = Self.bayerRawFormat(self.photoOutput) {
+                settings = AVCapturePhotoSettings(rawPixelFormatType: bayer,
+                                                  processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
+                settings.photoQualityPrioritization = .speed
+            } else if raw, let rawType = Self.pickRawFormat(self.photoOutput) {
                 settings = AVCapturePhotoSettings(rawPixelFormatType: rawType,
                                                   processedFormat: [AVVideoCodecKey: AVVideoCodecType.jpeg])
                 if !AVCapturePhotoOutput.isAppleProRAWPixelFormat(rawType) {
@@ -268,7 +394,7 @@ final class CameraService: NSObject {
                 }
             } else {
                 settings = AVCapturePhotoSettings()
-                settings.photoQualityPrioritization = .balanced
+                settings.photoQualityPrioritization = processZero ? .speed : .balanced
                 if self.photoOutput.supportedFlashModes.contains(flash) {
                     settings.flashMode = flash
                 }
@@ -278,7 +404,7 @@ final class CameraService: NSObject {
                 guard let self else { return }
                 self.queue.async { self.inFlight.removeValue(forKey: settings.uniqueID) }
                 Task.detached {
-                    await Self.finish(processor, ratio: ratio, completion: completion)
+                    await Self.finish(processor, ratio: ratio, processZero: processZero, look: look, completion: completion)
                 }
             }
             self.inFlight[settings.uniqueID] = processor
@@ -292,19 +418,23 @@ final class CameraService: NSObject {
         return types.first
     }
 
-    private static func finish(_ processor: CaptureProcessor, ratio: CGFloat,
+    private static func finish(_ processor: CaptureProcessor, ratio: CGFloat, processZero: Bool, look: DevelopParams?,
                                completion: @escaping (Result<EditRecord?, Error>) -> Void) async {
         if processor.error != nil && processor.processed == nil && processor.raw == nil {
             await MainActor.run { completion(.failure(CameraError.captureFailed)) }
             return
         }
         var processed = processor.processed
+        // Process Zero: el JPEG sale directo del RAW, sin el procesado de Apple.
+        if processZero, let raw = processor.raw, let developed = DevelopEngine.decodeRAW(raw, fileExtension: "dng") {
+            processed = developed
+        }
         if let data = processed, let cropped = ImageCropper.crop(data, toRatio: ratio) {
             processed = cropped
         }
         do {
             try await PhotoSaver.save(processed: processed, raw: processor.raw)
-            let record = processed.flatMap { EditStore.create(original: $0, raw: processor.raw) }
+            let record = processed.flatMap { EditStore.create(original: $0, raw: processor.raw, params: look ?? DevelopParams()) }
             await MainActor.run { completion(.success(record)) }
         } catch {
             await MainActor.run { completion(.failure(error)) }

@@ -25,7 +25,7 @@ enum EditStore {
     /// Máscaras automáticas (PNG de grises) de una edición.
     static func maskDir(_ id: String) -> URL { dir(id).appendingPathComponent("masks", isDirectory: true) }
 
-    static func create(original: Data, raw: Data?, source: String = "camera") -> EditRecord? {
+    static func create(original: Data, raw: Data?, source: String = "camera", params: DevelopParams = DevelopParams()) -> EditRecord? {
         let id = UUID().uuidString
         let d = dir(id)
         do {
@@ -33,7 +33,7 @@ enum EditStore {
             try original.write(to: d.appendingPathComponent("original.jpg"))
             if let raw { try raw.write(to: d.appendingPathComponent("raw.dng")) }
         } catch { return nil }
-        let record = EditRecord(id: id, created: Date(), params: DevelopParams(),
+        let record = EditRecord(id: id, created: Date(), params: params,
                                 hasRaw: raw != nil, seed: Double.random(in: 0..<1))
         save(record, source: source)
         if let ci = DevelopEngine.downsampled(original, maxSide: 360),
