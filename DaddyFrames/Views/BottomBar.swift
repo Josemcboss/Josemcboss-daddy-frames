@@ -51,7 +51,7 @@ struct BottomBar: View {
                     } else {
                         Button { model.capture() } label: {
                             ZStack {
-                                Circle().stroke(.white, lineWidth: 3).frame(width: 74, height: 74)
+                                ShutterRing(find: model.find)
                                 Circle().fill(.white).frame(width: 60, height: 60)
                                     .scaleEffect(model.isCapturing ? 0.85 : 1)
                             }

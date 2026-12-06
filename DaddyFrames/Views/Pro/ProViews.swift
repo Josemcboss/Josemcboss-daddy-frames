@@ -120,6 +120,7 @@ struct ProToolsRow: View {
                 chip(model.liveLookName ?? L("tools.look"), icon: "camera.filters", on: model.liveLookName != nil, help: "liveLook") {
                     model.showLooks = true
                 }
+                FindChip(find: model.find)
                 Menu {
                     ForEach(GuideStyle.allCases) { g in
                         Button { model.toggleGuide(g) } label: {

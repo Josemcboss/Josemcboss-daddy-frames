@@ -596,3 +596,22 @@
 "help.media.title" = "Clips";
 "help.media.what" = "Aquí están tus videos grabados. Toca uno para editarlo; mantén pulsado para borrarlo.";
 "help.media.when" = "Los videos también están en el carrete; aquí conservan su edición.";
+
+/* Fase 9: Find the Shot */
+"tools.find" = "Encuadre";
+"find.off" = "Apagado";
+"find.auto" = "Auto Frame";
+"find.yours" = "Tu encuadre";
+"find.aligned" = "¡Listo para disparar!";
+"find.searching" = "Buscando el sujeto…";
+"find.moveLeft" = "Mueve el teléfono a la izquierda";
+"find.moveRight" = "Mueve el teléfono a la derecha";
+"find.tiltUp" = "Inclina el teléfono hacia arriba";
+"find.tiltDown" = "Inclina el teléfono hacia abajo";
+"find.zoomIn" = "Acércate o sube el zoom";
+"find.zoomOut" = "Aléjate o baja el zoom";
+"find.horizon" = "Endereza el horizonte %.0f°";
+"find.resuggest" = "Sugerir de nuevo";
+"help.find.title" = "Encuadre guiado";
+"help.find.what" = "Auto Frame busca al sujeto (caras o lo más llamativo) y te muestra el marco ideal con tercios. Tu encuadre usa un marco que tú colocas. Las flechas dicen cómo mover el teléfono.";
+"help.find.when" = "Arrastra un marco para moverlo y la esquina para cambiar su tamaño. Cuando el aro del obturador se pone verde, el sujeto ya está en su sitio.";

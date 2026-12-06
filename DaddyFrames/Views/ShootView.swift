@@ -78,6 +78,7 @@ struct ShootView: View {
             CameraPreview(service: model.service)
             LiveLayer(sink: model.sink).allowsHitTesting(false)
             GuidesOverlay(guides: model.guides, level: model.level)
+            FindOverlay(find: model.find)
             if model.videoMode && model.hudVisible { VideoHUD(model: model) }
             if pro { VStack { ProHUD(model: model); Spacer() }.frame(maxWidth: .infinity) }
             if model.showHistogram && pro {
