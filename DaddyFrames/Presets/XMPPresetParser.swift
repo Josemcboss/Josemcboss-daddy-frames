@@ -8,6 +8,8 @@ struct RawPreset {
     var lists: [String: [String]] = [:]
     var usesAdobeProfile = false
     var hasLocalAdjustments = false
+    var localMasks: [LocalMask] = []
+    var unsupportedLocal = 0
 
     func num(_ key: String) -> Double? {
         guard let s = scalars[key]?.trimmingCharacters(in: .whitespacesAndNewlines) else { return nil }
@@ -43,6 +45,11 @@ final class XMPPresetParser: NSObject, XMLParserDelegate {
         parser.shouldResolveExternalEntities = false
         guard parser.parse() else { return nil }
         var raw = handler.raw
+        if raw.hasLocalAdjustments {
+            let local = LRMaskParser.parse(data)
+            raw.localMasks = local.masks
+            raw.unsupportedLocal = local.unsupported
+        }
         raw.name = raw.lists["Name"]?.first ?? raw.scalars["Name"]
         return raw
     }

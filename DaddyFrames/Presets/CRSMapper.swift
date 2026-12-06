@@ -4,12 +4,16 @@ struct MappedPreset {
     var values: [String: Double] = [:]
     var curves: [String: [CurvePoint]] = [:]
     var warnings: [String] = []
+    var masks: [LocalMask] = []
+
+    var hasContent: Bool { !values.isEmpty || !curves.isEmpty || !masks.isEmpty }
 }
 
 /// Convierte los atributos crs: de Lightroom/Camera Raw a los parámetros de nuestro motor.
 enum CRSMapper {
     static let adobeProfileWarning = "Este preset usa un perfil de Adobe; el resultado es aproximado."
-    static let localWarning = "Este preset incluye ajustes locales (máscaras) que no se aplican."
+    static let localWarning = "Este preset incluye ajustes locales (pincel, rango o profundidad) que no se aplican."
+    static let maskApproxWarning = "Las máscaras de este preset se aplican de forma aproximada."
     static let gradingWarning = "La mezcla y el balance del color grading no se replican; el resultado puede variar un poco."
 
     static let grainScale = 0.005
@@ -103,7 +107,15 @@ enum CRSMapper {
             || (!profile.isEmpty && !["Adobe Standard", "Embedded"].contains(profile)) {
             out.warnings.append(adobeProfileWarning)
         }
-        if raw.hasLocalAdjustments { out.warnings.append(localWarning) }
+        out.masks = raw.localMasks.map { mask in
+            var m = mask
+            for (k, v) in m.values { m.values[k] = clamp(v, -2, 2) }
+            return m
+        }
+        if raw.hasLocalAdjustments {
+            if raw.unsupportedLocal > 0 || out.masks.isEmpty { out.warnings.append(localWarning) }
+            else { out.warnings.append(maskApproxWarning) }
+        }
         return out
     }
 

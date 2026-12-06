@@ -11,6 +11,8 @@ struct PresetRecord: Codable, Identifiable, Equatable {
     var warnings: [String]
     var source: String                      // xmp, dng, lrtemplate, propio
     var created: Date
+    /// Máscaras locales del preset (de Lightroom o propias). Opcional para leer presets guardados antes.
+    var masks: [LocalMask]? = nil
 
     static let defaultCollection = "Importados"
 }
@@ -28,6 +30,15 @@ enum PresetMerge {
         for (key, target) in preset.values {
             let from = base.values[key] ?? 0
             out[key] = isDiscrete(key) ? (a > 0 ? target : from) : from + (target - from) * a
+        }
+        if let masks = preset.masks, !masks.isEmpty {
+            out.masks = base.masks.filter { !$0.fromPreset }
+            for var m in masks {
+                m.id = preset.id + "." + m.id
+                m.fromPreset = true
+                m.density = min(max(m.density * a, 0), 1)
+                if a > 0 { out.masks.append(m) }
+            }
         }
         for (channel, points) in preset.curves {
             if a >= 1 {
@@ -48,6 +59,8 @@ enum PresetMerge {
         var curves: [String: [CurvePoint]] = [:]
         for (k, v) in params.curves where v != CurveMath.identity { curves[k] = v }
         return PresetRecord(id: UUID().uuidString, name: name, collection: "Mis presets", favorite: false,
-                            values: params.values.filter { !P.finishKeys.contains($0.key) }, curves: curves, warnings: [], source: "propio", created: Date())
+                            values: params.values.filter { !P.finishKeys.contains($0.key) && !Geo.keys.contains($0.key) },
+                            curves: curves, warnings: [], source: "propio", created: Date(),
+                            masks: params.masks.isEmpty ? nil : params.masks.map { var m = $0; m.fromPreset = false; return m })
     }
 }

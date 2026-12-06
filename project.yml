@@ -40,6 +40,7 @@ targets:
             LSItemContentTypes:
               - com.josemcboss.daddyframes.xmp
               - com.josemcboss.daddyframes.lrtemplate
+              - com.josemcboss.daddyframes.dfpreset
               - com.adobe.raw-image
               - public.zip-archive
         UTImportedTypeDeclarations:
@@ -53,6 +54,11 @@ targets:
             UTTypeConformsTo: [public.data]
             UTTypeTagSpecification:
               public.filename-extension: [lrtemplate]
+          - UTTypeIdentifier: com.josemcboss.daddyframes.dfpreset
+            UTTypeDescription: Preset de Daddy Frames
+            UTTypeConformsTo: [public.data]
+            UTTypeTagSpecification:
+              public.filename-extension: [dfpreset]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.josemcboss.daddyframes

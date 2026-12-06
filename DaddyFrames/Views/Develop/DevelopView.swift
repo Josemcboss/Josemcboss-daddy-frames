@@ -23,6 +23,7 @@ struct DevelopView: View {
         .preferredColorScheme(.dark)
         .helpHost()
         .onChange(of: pro) { _, isPro in if !isPro && tab == .curves { tab = .looks } }
+        .onChange(of: tab) { _, t in session.editingSpace = (t == .masks || t == .retouch) }
         .onAppear { TipCenter.shared.request("looks") }
         .overlay(alignment: .top) {
             if let message = session.message {
@@ -37,7 +38,7 @@ struct DevelopView: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 8) {
             Button {
                 session.flush()
                 dismiss()
@@ -69,9 +70,19 @@ struct DevelopView: View {
                 }
                 .helpBadge("rawBase")
             }
+            Button { session.undo() } label: {
+                Image(systemName: "arrow.uturn.backward").font(.system(size: 15))
+                    .frame(width: 30, height: 40)
+            }
+            .disabled(!session.canUndo).opacity(session.canUndo ? 1 : 0.35)
+            Button { session.redo() } label: {
+                Image(systemName: "arrow.uturn.forward").font(.system(size: 15))
+                    .frame(width: 30, height: 40)
+            }
+            .disabled(!session.canRedo).opacity(session.canRedo ? 1 : 0.35)
             Button { session.resetAll() } label: {
                 Image(systemName: "arrow.counterclockwise").font(.system(size: 16))
-                    .frame(width: 36, height: 40)
+                    .frame(width: 32, height: 40)
             }
             Button { session.exportToPhotos() } label: {
                 if session.isExporting {
@@ -88,32 +99,54 @@ struct DevelopView: View {
     }
 
     private var imageArea: some View {
-        ZStack {
-            if let img = session.showOriginal ? session.originalImage : session.preview {
-                Image(uiImage: img)
-                    .resizable()
-                    .scaledToFit()
-            } else {
-                ProgressView().tint(.white)
+        GeometryReader { geo in
+            let shown = session.showOriginal ? session.originalImage : session.preview
+            ZStack {
+                if let img = shown {
+                    Image(uiImage: img)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: geo.size.width, height: geo.size.height)
+                } else {
+                    ProgressView().tint(.white)
+                }
+                if let img = shown, session.editingSpace {
+                    SmartOverlay(session: session, tab: tab, rect: Self.fitted(img.size, in: geo.size))
+                }
+                if session.analyzing {
+                    ProgressView().tint(.white)
+                        .padding(14)
+                        .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(.horizontal, 6)
     }
 
+    private static func fitted(_ size: CGSize, in box: CGSize) -> CGRect {
+        guard size.width > 0, size.height > 0 else { return .zero }
+        let s = min(box.width / size.width, box.height / size.height)
+        let w = size.width * s, h = size.height * s
+        return CGRect(x: (box.width - w) / 2, y: (box.height - h) / 2, width: w, height: h)
+    }
+
     private var tabBar: some View {
-        HStack(spacing: 0) {
-            ForEach(DevTab.allCases.filter { pro || $0 != .curves }) { t in
-                Button { tab = t } label: {
-                    Text(t.rawValue)
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundStyle(tab == t ? Theme.amber : Theme.dim)
-                        .frame(maxWidth: .infinity, minHeight: 38)
-                        .overlay(alignment: .bottom) {
-                            Rectangle().fill(tab == t ? Theme.amber : Color.clear).frame(height: 2)
-                        }
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 0) {
+                ForEach(DevTab.allCases.filter { pro || $0 != .curves }) { t in
+                    Button { tab = t } label: {
+                        Text(t.rawValue)
+                            .font(.system(size: 10, weight: .bold, design: .monospaced))
+                            .foregroundStyle(tab == t ? Theme.amber : Theme.dim)
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 38)
+                            .overlay(alignment: .bottom) {
+                                Rectangle().fill(tab == t ? Theme.amber : Color.clear).frame(height: 2)
+                            }
+                    }
+                    .helpBadge(t.helpTopic)
                 }
-                .helpBadge(t.helpTopic)
             }
         }
         .background(Theme.panel)
@@ -121,6 +154,11 @@ struct DevelopView: View {
 
     @ViewBuilder private var panel: some View {
         switch tab {
+        case .auto: AutoPanel(session: session)
+        case .crop: CropPanel(session: session)
+        case .masks: MasksPanel(session: session)
+        case .retouch: RetouchPanel(session: session)
+        case .history: HistoryPanel(session: session)
         case .looks: LooksPanel(session: session)
         case .presets: PresetsPanel(session: session)
         case .light: LightPanel(session: session)

@@ -16,8 +16,12 @@ final class DevelopEngine: @unchecked Sendable {
     let info: PhotoInfo
 
     private let lock = NSLock()
-    private var cachedSignature: String?
-    private var cachedCube: Data?
+    private var cubeCache: [String: Data] = [:]
+    /// Carpeta de la edición (Documents/Edits/<id>) donde se guardan las máscaras automáticas.
+    var maskDir: URL?
+    private let maskLock = NSLock()
+    private var maskCache: [String: CIImage] = [:]
+    private var maskFailed: Set<String> = []
     private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)
 
     init?(original: Data, seed: Double, previewMaxSide: Int = 1600, fallbackDate: Date? = nil) {
@@ -61,8 +65,9 @@ final class DevelopEngine: @unchecked Sendable {
 
     // MARK: - Render
 
-    func renderPreview(_ params: DevelopParams) -> UIImage? {
-        render(previewSource, params)
+    /// `geometry: false` muestra la foto sin recortar (para dibujar máscaras y retoques sobre ella).
+    func renderPreview(_ params: DevelopParams, geometry: Bool = true) -> UIImage? {
+        render(previewSource, params, geometry: geometry)
     }
 
     func renderThumb(_ params: DevelopParams) -> UIImage? {
@@ -70,10 +75,35 @@ final class DevelopEngine: @unchecked Sendable {
         return render(thumbSource, params)
     }
 
-    private func render(_ source: CIImage, _ params: DevelopParams) -> UIImage? {
-        let out = process(source, params)
-        guard let cg = context.createCGImage(out, from: source.extent) else { return nil }
+    private func render(_ source: CIImage, _ params: DevelopParams, geometry: Bool = true) -> UIImage? {
+        let out = process(source, params, geometry: geometry)
+        guard let cg = context.createCGImage(out, from: out.extent) else { return nil }
+        if !geometry { return UIImage(cgImage: cg) }
         return UIImage(cgImage: FrameRenderer.render(cg, spec: FinishSpec(params), info: info))
+    }
+
+    /// Capa roja translúcida con la máscara, para ver qué zona se está tocando.
+    func renderMaskOverlay(_ mask: LocalMask) -> UIImage? {
+        let ext = previewSource.extent
+        guard var m = maskImage(mask, ext: ext, forOverlay: true) else { return nil }
+        m = m.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputGVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputBVector": CIVector(x: 0, y: 0, z: 0, w: 0),
+            "inputAVector": CIVector(x: 0.55, y: 0, z: 0, w: 0),
+            "inputBiasVector": CIVector(x: 1, y: 0.15, z: 0.1, w: 0)
+        ])
+        guard let cg = context.createCGImage(m, from: ext) else { return nil }
+        return UIImage(cgImage: cg)
+    }
+
+    func analyze() -> AutoAnalysis.Stats? { AutoAnalysis.stats(of: previewSource, context: context) }
+
+    /// Genera (si hace falta) la máscara automática de ese tipo. Devuelve `false` si no se detectó nada.
+    @discardableResult
+    func prepareMask(_ kind: MaskKind) -> Bool {
+        guard kind.isAutomatic else { return true }
+        return cachedMask(for: kind == .background ? .subject : kind) != nil
     }
 
     /// Render a resolución completa y JPEG con los metadatos originales.
@@ -82,8 +112,15 @@ final class DevelopEngine: @unchecked Sendable {
               let full = CIImage(data: original, options: [.applyOrientationProperty: true]) else { return nil }
         let origin = full.extent.origin
         let base = full.transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
-        let out = process(base, params)
-        guard let rendered = context.createCGImage(out, from: base.extent) else { return nil }
+        var out = process(base, params)
+        if let side = Geo.resizeSide(params), Int(max(out.extent.width, out.extent.height)) > side {
+            let f = CIFilter.lanczosScaleTransform()
+            f.inputImage = out
+            f.scale = Float(Double(side) / Double(max(out.extent.width, out.extent.height)))
+            f.aspectRatio = 1
+            out = f.outputImage ?? out
+        }
+        guard let rendered = context.createCGImage(out, from: out.extent) else { return nil }
         let cg = FrameRenderer.render(rendered, spec: FinishSpec(params), info: info)
 
         var props = (CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]) ?? [:]
@@ -105,9 +142,45 @@ final class DevelopEngine: @unchecked Sendable {
 
     // MARK: - Pipeline
 
-    func process(_ input: CIImage, _ p: DevelopParams) -> CIImage {
+    func process(_ input: CIImage, _ p: DevelopParams, geometry: Bool = true) -> CIImage {
         let ext = input.extent
         let s = Double(ext.width) / 1200.0
+        var img = input
+
+        // Retoque (borrador de objetos): primero, para que los demás ajustes traten el resultado como foto original
+        if !p.retouch.isEmpty {
+            img = Retouch.apply(img, spots: p.retouch, context: context, seed: seed)
+        }
+
+        img = adjust(img, p, s: s, ext: ext)
+
+        // Máscaras locales: cada una con sus propios ajustes
+        for m in p.masks where m.visible && m.hasAdjustments {
+            img = applyMask(img, m, s: s, ext: ext)
+        }
+
+        // Fondo desenfocado (profundidad del retrato o máscara del sujeto)
+        if p[P.bokehAmount] > 0 { img = bokeh(img, amount: p[P.bokehAmount], s: s, ext: ext) }
+
+        // Recorte, enderezar, perspectiva
+        if geometry { img = Geo.apply(img, p) }
+        let fx = img.extent
+
+        // Efectos
+        if p[P.motion] > 0 { img = motionBlur(img, amount: p[P.motion], s: s, ext: fx) }
+        if p[P.halation] > 0 { img = halation(img, amount: p[P.halation], s: s, ext: fx) }
+        if p[P.glow] > 0 { img = glow(img, amount: p[P.glow], s: s, ext: fx) }
+        if p[P.grainAmount] > 0 { img = grain(img, amount: p[P.grainAmount], size: p[P.grainSize], s: s, ext: fx) }
+        if p[P.dust] > 0 { img = dust(img, amount: p[P.dust], s: s, ext: fx) }
+        if p[P.scratches] > 0 { img = scratches(img, amount: p[P.scratches], s: s, ext: fx) }
+        if p[P.leakAmount] > 0 { img = lightLeak(img, amount: p[P.leakAmount], variant: Int(p[P.leakVariant].rounded()), ext: fx) }
+        if p[P.vignette] > 0 { img = vignette(img, amount: p[P.vignette], ext: fx) }
+
+        return img.cropped(to: fx)
+    }
+
+    /// Luz, color y detalle (lo que también se aplica dentro de una máscara).
+    private func adjust(_ input: CIImage, _ p: DevelopParams, s: Double, ext: CGRect) -> CIImage {
         var img = input
 
         // Exposición (antes de la LUT, conserva datos fuera de rango)
@@ -151,28 +224,171 @@ final class DevelopEngine: @unchecked Sendable {
         if p[P.clarity] != 0 { img = detail(img, amount: p[P.clarity], radius: 18 * s, ext: ext) }
         if p[P.texture] != 0 { img = detail(img, amount: p[P.texture], radius: 2.5 * s, ext: ext) }
         if p[P.sharpness] > 0 { img = detail(img, amount: p[P.sharpness], radius: 1.2 * s, ext: ext) }
-
-        // Efectos
-        if p[P.motion] > 0 { img = motionBlur(img, amount: p[P.motion], s: s, ext: ext) }
-        if p[P.halation] > 0 { img = halation(img, amount: p[P.halation], s: s, ext: ext) }
-        if p[P.glow] > 0 { img = glow(img, amount: p[P.glow], s: s, ext: ext) }
-        if p[P.grainAmount] > 0 { img = grain(img, amount: p[P.grainAmount], size: p[P.grainSize], s: s, ext: ext) }
-        if p[P.dust] > 0 { img = dust(img, amount: p[P.dust], s: s, ext: ext) }
-        if p[P.scratches] > 0 { img = scratches(img, amount: p[P.scratches], s: s, ext: ext) }
-        if p[P.leakAmount] > 0 { img = lightLeak(img, amount: p[P.leakAmount], variant: Int(p[P.leakVariant].rounded()), ext: ext) }
-        if p[P.vignette] > 0 { img = vignette(img, amount: p[P.vignette], ext: ext) }
-
-        return img.cropped(to: ext)
+        return img
     }
 
     private func cube(for p: DevelopParams, signature: String) -> Data {
         lock.lock()
         defer { lock.unlock() }
-        if cachedSignature == signature, let cachedCube { return cachedCube }
+        if let c = cubeCache[signature] { return c }
         let data = ColorLUT.build(p)
-        cachedSignature = signature
-        cachedCube = data
+        if cubeCache.count >= 10 { cubeCache.removeAll() }
+        cubeCache[signature] = data
         return data
+    }
+
+    // MARK: - Máscaras locales
+
+    private func applyMask(_ img: CIImage, _ m: LocalMask, s: Double, ext: CGRect) -> CIImage {
+        guard let mask = maskImage(m, ext: ext) else { return img }
+        var lp = DevelopParams()
+        for (k, v) in m.values where k != P.localBlur { lp[k] = v }
+        var adjusted = adjust(img, lp, s: s, ext: ext)
+        if let b = m.values[P.localBlur], b > 0 {
+            let blur = CIFilter.gaussianBlur()
+            blur.inputImage = adjusted.clampedToExtent()
+            blur.radius = Float(b * 22 * s)
+            adjusted = (blur.outputImage ?? adjusted).cropped(to: ext)
+        }
+        let f = CIFilter.blendWithMask()
+        f.inputImage = adjusted
+        f.backgroundImage = img
+        f.maskImage = mask
+        return (f.outputImage ?? img).cropped(to: ext)
+    }
+
+    private func scaled(_ g: CIImage, to ext: CGRect) -> CIImage {
+        let sx = ext.width / g.extent.width, sy = ext.height / g.extent.height
+        return g.transformed(by: CGAffineTransform(scaleX: sx, y: sy))
+            .transformed(by: CGAffineTransform(translationX: ext.minX, y: ext.minY))
+    }
+
+    /// Imagen de grises (blanco = se aplica) del tamaño de la foto.
+    func maskImage(_ m: LocalMask, ext: CGRect, forOverlay: Bool = false) -> CIImage? {
+        var base: CIImage?
+        switch m.kind {
+        case .linear: base = linearMask(m, ext)
+        case .radial: base = radialMask(m, ext)
+        case .brush:
+            guard !m.strokes.isEmpty else { return nil }
+            let sc = min(1.0, 1024.0 / Double(max(ext.width, ext.height)))
+            let size = CGSize(width: max(1, (ext.width * sc).rounded()), height: max(1, (ext.height * sc).rounded()))
+            guard let g = MaskRaster.brush(m.strokes, canvas: size)?.ciImage() else { return nil }
+            base = scaled(g, to: ext)
+        case .subject, .person, .sky, .background:
+            guard let stored = cachedMask(for: m.kind == .background ? .subject : m.kind) else { return nil }
+            var g = scaled(stored, to: ext)
+            if m.kind == .background { g = g.applyingFilter("CIColorInvert") }
+            base = g
+        }
+        guard var mask = base else { return nil }
+        if m.kind.isRaster && m.feather > 0.01 {
+            let blur = CIFilter.gaussianBlur()
+            blur.inputImage = mask.clampedToExtent()
+            blur.radius = Float(m.feather * 0.03 * Double(max(ext.width, ext.height)))
+            mask = (blur.outputImage ?? mask).cropped(to: ext)
+        }
+        if m.invert { mask = mask.applyingFilter("CIColorInvert") }
+        if m.density < 0.999 && !forOverlay {
+            let d = CGFloat(max(m.density, 0))
+            mask = mask.applyingFilter("CIColorMatrix", parameters: [
+                "inputRVector": CIVector(x: d, y: 0, z: 0, w: 0),
+                "inputGVector": CIVector(x: 0, y: d, z: 0, w: 0),
+                "inputBVector": CIVector(x: 0, y: 0, z: d, w: 0)
+            ])
+        }
+        return mask.cropped(to: ext)
+    }
+
+    private func linearMask(_ m: LocalMask, _ ext: CGRect) -> CIImage? {
+        guard m.geo.count >= 4 else { return nil }
+        let W = Double(ext.width), H = Double(ext.height)
+        let p0 = CGPoint(x: ext.minX + m.geo[0] * W, y: ext.minY + (1 - m.geo[1]) * H)
+        let p1 = CGPoint(x: ext.minX + m.geo[2] * W, y: ext.minY + (1 - m.geo[3]) * H)
+        guard hypot(p0.x - p1.x, p0.y - p1.y) > 1 else { return nil }
+        let g = CIFilter.smoothLinearGradient()
+        g.point0 = p0
+        g.point1 = p1
+        g.color0 = CIColor.white
+        g.color1 = CIColor.black
+        return g.outputImage?.cropped(to: ext)
+    }
+
+    private func radialMask(_ m: LocalMask, _ ext: CGRect) -> CIImage? {
+        guard m.geo.count >= 5 else { return nil }
+        let W = Double(ext.width), H = Double(ext.height)
+        let cx = ext.minX + m.geo[0] * W, cy = ext.minY + (1 - m.geo[1]) * H
+        let rx = max(m.geo[2] * W, 2), ry = max(m.geo[3] * H, 2)
+        let g = CIFilter.radialGradient()
+        g.center = .zero
+        g.radius0 = Float(max(0, 1 - min(max(m.feather, 0.02), 1)))
+        g.radius1 = 1
+        g.color0 = CIColor.white
+        g.color1 = CIColor.black
+        guard let unit = g.outputImage else { return nil }
+        var t = CGAffineTransform(translationX: CGFloat(cx), y: CGFloat(cy))
+        t = t.rotated(by: -CGFloat(m.geo[4]))
+        t = t.scaledBy(x: CGFloat(rx), y: CGFloat(ry))
+        return unit.transformed(by: t).cropped(to: ext)
+    }
+
+    /// Máscara automática en memoria o en disco; si no existe, la calcula y la guarda.
+    private func cachedMask(for kind: MaskKind) -> CIImage? {
+        let key = kind.rawValue
+        maskLock.lock()
+        defer { maskLock.unlock() }
+        if let c = maskCache[key] { return c }
+        if maskFailed.contains(key) { return nil }
+        if let url = maskDir?.appendingPathComponent("\(key).png"), FileManager.default.fileExists(atPath: url.path),
+           let ci = CIImage(contentsOf: url), ci.extent.width > 0 {
+            maskCache[key] = ci
+            return ci
+        }
+        guard let gm = MaskGenerator.generate(kind, original: original, context: context), let ci = gm.ciImage() else {
+            maskFailed.insert(key)
+            return nil
+        }
+        if let dir = maskDir {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            _ = gm.writePNG(to: dir.appendingPathComponent("\(key).png"))
+        }
+        maskCache[key] = ci
+        return ci
+    }
+
+    private func cachedBokeh() -> CIImage? {
+        let key = "bokeh"
+        maskLock.lock()
+        defer { maskLock.unlock() }
+        if let c = maskCache[key] { return c }
+        if maskFailed.contains(key) { return nil }
+        if let url = maskDir?.appendingPathComponent("bokeh.png"), FileManager.default.fileExists(atPath: url.path),
+           let ci = CIImage(contentsOf: url), ci.extent.width > 0 {
+            maskCache[key] = ci
+            return ci
+        }
+        guard let gm = MaskGenerator.bokeh(original: original, context: context), let ci = gm.ciImage() else {
+            maskFailed.insert(key)
+            return nil
+        }
+        if let dir = maskDir {
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            _ = gm.writePNG(to: dir.appendingPathComponent("bokeh.png"))
+        }
+        maskCache[key] = ci
+        return ci
+    }
+
+    /// `true` si la foto tiene datos de profundidad o un sujeto detectable para el bokeh.
+    func prepareBokeh() -> Bool { cachedBokeh() != nil }
+
+    private func bokeh(_ img: CIImage, amount: Double, s: Double, ext: CGRect) -> CIImage {
+        guard let mask = cachedBokeh() else { return img }
+        let f = CIFilter.maskedVariableBlur()
+        f.inputImage = img.clampedToExtent()
+        f.mask = scaled(mask, to: ext)
+        f.radius = Float(amount * 26 * s)
+        return (f.outputImage ?? img).cropped(to: ext)
     }
 
     // MARK: - Detalle

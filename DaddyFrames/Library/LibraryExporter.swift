@@ -5,6 +5,7 @@ enum LibraryExporter {
     static func render(_ record: EditRecord) -> Data? {
         guard let data = EditStore.originalData(record),
               let engine = DevelopEngine(original: data, seed: record.seed) else { return nil }
+        engine.maskDir = EditStore.maskDir(record.id)
         return engine.exportJPEG(record.params)
     }
 

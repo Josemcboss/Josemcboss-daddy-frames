@@ -18,10 +18,42 @@ final class DevelopSession: ObservableObject, Identifiable {
 
     @Published var params: DevelopParams {
         didSet {
+            if oldValue == params { return }
             if !applyingPreset { activePreset = nil }
+            if !timeTravel {
+                history.record(old: oldValue)
+                canUndo = history.canUndo
+                canRedo = history.canRedo
+            }
             paramsChanged()
         }
     }
+    private var history = UndoHistory()
+    private var timeTravel = false
+    @Published var canUndo = false
+    @Published var canRedo = false
+
+    // Edición inteligente
+    @Published var quickActions: [AutoAnalysis.Action] = []
+    @Published var versions: [EditVersion] = []
+    @Published var selectedMaskID: String?
+    @Published var showMaskOverlay = true
+    @Published var maskOverlay: UIImage?
+    @Published var analyzing = false
+    @Published var brushSize = 0.04
+    @Published var brushErase = false
+    @Published var retouchClone = false
+    @Published var cloneDX = 0.12
+    @Published var cloneDY = 0.0
+    /// Al dibujar máscaras o retoques se muestra la foto completa, sin el recorte.
+    @Published var editingSpace = false { didSet { if oldValue != editingSpace { scheduleRender() } } }
+    @Published var adaptive = UserDefaults.standard.bool(forKey: "adaptivePresets") {
+        didSet {
+            UserDefaults.standard.set(adaptive, forKey: "adaptivePresets")
+            if let a = activePreset { setActive(a) }
+        }
+    }
+    private var stats: AutoAnalysis.Stats?
     /// Preset de Lightroom aplicado con intensidad ajustable. Se descarta si se toca otro control.
     @Published var activePreset: ActivePreset?
     @Published var presetThumbs: [String: UIImage] = [:]
@@ -44,14 +76,28 @@ final class DevelopSession: ObservableObject, Identifiable {
         self.params = record.params
         if let data = EditStore.originalData(record) {
             engine = DevelopEngine(original: data, seed: record.seed, fallbackDate: record.created)
+            engine?.maskDir = EditStore.maskDir(record.id)
         } else {
             engine = nil
         }
         fromRaw = EditStore.isFromRaw(record)
         originalImage = engine?.renderPreview(DevelopParams())
         preview = originalImage
+        versions = VersionStore.load(record.id)
         scheduleRender()
         buildLookThumbs()
+        analyze()
+    }
+
+    private func analyze() {
+        guard let engine else { return }
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            let st = engine.analyze()
+            Task { @MainActor in
+                self?.stats = st
+                if let st { self?.quickActions = AutoAnalysis.actions(for: st) }
+            }
+        }
     }
 
     func binding(_ key: String) -> Binding<Double> {
@@ -99,7 +145,13 @@ final class DevelopSession: ObservableObject, Identifiable {
 
     private func setActive(_ a: ActivePreset) {
         applyingPreset = true
-        params = PresetMerge.apply(a.record, to: a.base, amount: a.amount)
+        var merged = PresetMerge.apply(a.record, to: a.base, amount: a.amount)
+        if adaptive, let st = stats {
+            for (key, delta) in AutoAnalysis.adaptiveDelta(for: st) {
+                merged[key] = min(max(merged[key] + delta * a.amount, -2), 2)
+            }
+        }
+        params = merged
         applyingPreset = false
         activePreset = a
     }
@@ -153,11 +205,17 @@ final class DevelopSession: ObservableObject, Identifiable {
         let gen = gate.next()
         let gate = self.gate
         let p = params
+        let geo = !editingSpace
+        let overlayMask: LocalMask? = (showMaskOverlay && editingSpace) ? selectedMask : nil
         queue.async { [weak self] in
             if gate.current != gen { return }
-            let img = engine.renderPreview(p)
+            let img = engine.renderPreview(p, geometry: geo)
+            let overlay = overlayMask.flatMap { engine.renderMaskOverlay($0) }
             if gate.current != gen { return }
-            Task { @MainActor in self?.preview = img }
+            Task { @MainActor in
+                self?.preview = img
+                self?.maskOverlay = overlay
+            }
         }
     }
 
@@ -229,6 +287,8 @@ final class DevelopSession: ObservableObject, Identifiable {
             return
         }
         engine = newEngine
+        newEngine.maskDir = EditStore.maskDir(record.id)
+        analyze()
         fromRaw = raw
         presetThumbs = [:]
         lookThumbs = [:]
@@ -237,6 +297,171 @@ final class DevelopSession: ObservableObject, Identifiable {
         buildLookThumbs()
         flush()
         flash(L(raw ? "toast.rawOn" : "toast.rawOff"))
+    }
+
+    // MARK: - Deshacer, rehacer y versiones
+
+    func undo() {
+        guard let prev = history.popUndo(current: params) else { return }
+        timeTravel = true
+        params = prev
+        timeTravel = false
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+    }
+
+    func redo() {
+        guard let next = history.popRedo(current: params) else { return }
+        timeTravel = true
+        params = next
+        timeTravel = false
+        canUndo = history.canUndo
+        canRedo = history.canRedo
+    }
+
+    func saveVersion(name: String? = nil) {
+        let n = name ?? "\(L("hist.version")) \(versions.count + 1)"
+        versions.insert(EditVersion(name: n, params: params), at: 0)
+        VersionStore.save(versions, id: record.id)
+        flash(L("hist.saved"))
+    }
+
+    func restore(_ v: EditVersion) {
+        params = v.params
+        flash(String(format: L("hist.restored"), v.name))
+    }
+
+    func deleteVersion(_ v: EditVersion) {
+        versions.removeAll { $0.id == v.id }
+        VersionStore.save(versions, id: record.id)
+    }
+
+    func copySettings() {
+        SettingsClipboard.copied = params
+        flash(L("clip.copied"))
+    }
+
+    func pasteSettings(groups: Set<SettingsGroup>) {
+        guard let src = SettingsClipboard.copied else { return }
+        params = SettingsClipboard.paste(src, into: params, groups: groups)
+        flash(L("clip.pasted"))
+    }
+
+    /// Guarda la edición actual como archivo .dfpreset para compartir.
+    func presetFileURL(name: String) -> URL? {
+        let rec = PresetMerge.record(name: name, from: params)
+        return PresetFile.write(rec)
+    }
+
+    // MARK: - Acciones automáticas
+
+    func apply(_ action: AutoAnalysis.Action) {
+        var p = params
+        for (k, v) in action.changes { p[k] = v }
+        params = p
+        flash(L("auto.applied"))
+    }
+
+    // MARK: - Máscaras
+
+    var selectedMask: LocalMask? { params.masks.first { $0.id == selectedMaskID } }
+
+    func addMask(_ kind: MaskKind) {
+        if kind.isAutomatic {
+            guard let engine, !analyzing else { return }
+            analyzing = true
+            Task.detached {
+                let ok = engine.prepareMask(kind)
+                await self.finishAdding(kind, ok: ok)
+            }
+        } else {
+            insert(LocalMask(kind: kind))
+        }
+    }
+
+    private func finishAdding(_ kind: MaskKind, ok: Bool) {
+        analyzing = false
+        if ok { insert(LocalMask(kind: kind)) } else { flash(L("mask.notFound"), seconds: 3) }
+    }
+
+    private func insert(_ m: LocalMask) {
+        var p = params
+        p.masks.append(m)
+        params = p
+        selectedMaskID = m.id
+        showMaskOverlay = true
+    }
+
+    func updateMask(_ id: String, _ change: (inout LocalMask) -> Void) {
+        guard let i = params.masks.firstIndex(where: { $0.id == id }) else { return }
+        var p = params
+        change(&p.masks[i])
+        params = p
+    }
+
+    func removeMask(_ id: String) {
+        params.masks.removeAll { $0.id == id }
+        if selectedMaskID == id { selectedMaskID = params.masks.last?.id }
+        maskOverlay = nil
+    }
+
+    func maskValue(_ id: String, _ key: String) -> Binding<Double> {
+        Binding(
+            get: { self.params.masks.first { $0.id == id }?.values[key] ?? 0 },
+            set: { v in
+                self.updateMask(id) {
+                    if abs(v) < 1e-9 { $0.values.removeValue(forKey: key) } else { $0.values[key] = v }
+                }
+            })
+    }
+
+    func maskFeather(_ id: String) -> Binding<Double> {
+        Binding(get: { self.params.masks.first { $0.id == id }?.feather ?? 0 },
+                set: { v in self.updateMask(id) { $0.feather = v } })
+    }
+
+    func maskDensity(_ id: String) -> Binding<Double> {
+        Binding(get: { self.params.masks.first { $0.id == id }?.density ?? 1 },
+                set: { v in self.updateMask(id) { $0.density = v } })
+    }
+
+    func commitBrush(_ points: [CGPoint]) {
+        guard !points.isEmpty, let m = selectedMask, m.kind == .brush else { return }
+        let stroke = BrushStroke(points: points, radius: brushSize, erase: brushErase)
+        updateMask(m.id) { $0.strokes.append(stroke) }
+    }
+
+    // MARK: - Retoque
+
+    func addRetouch(_ points: [CGPoint]) {
+        guard !points.isEmpty else { return }
+        let spot = RetouchSpot(clone: retouchClone,
+                               strokes: [BrushStroke(points: points, radius: brushSize, erase: false)],
+                               dx: cloneDX, dy: cloneDY)
+        var p = params
+        p.retouch.append(spot)
+        params = p
+    }
+
+    func clearRetouch() { params.retouch = [] }
+
+    // MARK: - Bokeh
+
+    func setBokeh(_ amount: Double) {
+        if amount > 0, let engine, !analyzing, params[P.bokehAmount] == 0 {
+            analyzing = true
+            Task.detached {
+                let ok = engine.prepareBokeh()
+                await self.finishBokeh(ok, amount)
+            }
+        } else {
+            params[P.bokehAmount] = amount
+        }
+    }
+
+    private func finishBokeh(_ ok: Bool, _ amount: Double) {
+        analyzing = false
+        if ok { params[P.bokehAmount] = amount } else { flash(L("bokeh.notFound"), seconds: 3) }
     }
 
     // MARK: - Exportar

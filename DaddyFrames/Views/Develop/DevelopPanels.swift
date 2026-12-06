@@ -1,10 +1,16 @@
 import SwiftUI
 
 enum DevTab: String, CaseIterable, Identifiable {
-    case looks = "LOOKS", presets = "PRESETS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS", finish = "MARCO"
+    case auto = "AUTO", looks = "LOOKS", presets = "PRESETS", light = "LUZ", color = "COLOR", curves = "CURVAS",
+         crop = "RECORTE", effects = "EFECTOS", finish = "MARCO", masks = "MÁSCARAS", retouch = "BORRAR", history = "HIST"
     var id: String { rawValue }
     var helpTopic: String {
         switch self {
+        case .auto: return "auto"
+        case .crop: return "crop"
+        case .masks: return "masks"
+        case .retouch: return "retouch"
+        case .history: return "history"
         case .looks: return "looks"
         case .presets: return "presets"
         case .light: return "exposure"
@@ -220,6 +226,9 @@ struct EffectsPanel: View {
                 ParamSlider(title: "MOTION BLUR", help: "motion", value: session.binding(P.motion), range: 0...1, format: "%.2f")
                 }
                 ParamSlider(title: "VIÑETA", help: "vignette", value: session.binding(P.vignette), range: 0...1, format: "%.2f")
+                ParamSlider(title: L("bokeh.title"), help: "bokeh",
+                            value: Binding(get: { session.params[P.bokehAmount] }, set: { session.setBokeh($0) }),
+                            range: 0...1, format: "%.2f")
                 if !pro { Text(L("easy.moreInPro")).font(.system(size: 10)).foregroundStyle(Theme.dim).padding(.top, 4) }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)

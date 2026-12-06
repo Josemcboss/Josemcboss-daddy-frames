@@ -18,6 +18,7 @@ struct LibraryView: View {
     @State private var message: String?
     @State private var shareItem: ShareItem?
     @State private var confirmDelete = false
+    @State private var showPaste = false
 
     private var shown: [LibraryItem] { onlyFavorites ? items.filter(\.favorite) : items }
     private var chosen: [LibraryItem] { items.filter { selected.contains($0.id) } }
@@ -46,6 +47,12 @@ struct LibraryView: View {
             .confirmationDialog(String(format: L("library.deleteConfirm"), selected.count),
                                 isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button(L("library.delete"), role: .destructive) { deleteSelected() }
+            }
+            .sheet(isPresented: $showPaste) {
+                if let src = SettingsClipboard.copied {
+                    PasteSettingsSheet(source: src) { groups in pasteSettings(groups) }
+                        .presentationDetents([.medium])
+                }
             }
             .onChange(of: picks) { _, new in importPicks(new) }
             .helpHost()
@@ -160,6 +167,10 @@ struct LibraryView: View {
             action("square.and.arrow.up", L("library.share")) { share() }
             action("square.and.arrow.down", L("library.saveRoll")) { saveToRoll() }
             action("camera.filters", "Instagram") { instagram() }
+            action("doc.on.doc", L("clip.copy")) { copySettings() }
+                .disabled(selected.count != 1)
+            action("doc.on.clipboard", L("clip.paste")) { showPaste = true }
+                .disabled(!SettingsClipboard.hasCopy)
             action("heart", L("library.favorite")) {
                 let all = chosen.allSatisfy(\.favorite)
                 LibraryStore.setFavorite(Array(selected), !all)
@@ -242,6 +253,36 @@ struct LibraryView: View {
                 busy = false
                 if let data, LibraryExporter.openInstagramStories(data) { return }
                 if let url { shareItem = ShareItem(url: url) } else { flash(L("library.exportFail")) }
+            }
+        }
+    }
+
+    private func copySettings() {
+        guard selected.count == 1, let item = chosen.first else {
+            flash(L("clip.copyOne")); return
+        }
+        SettingsClipboard.copied = item.params
+        flash(L("clip.copied"))
+    }
+
+    /// Pega los grupos elegidos en cada foto seleccionada: guarda los parámetros y renueva la miniatura.
+    private func pasteSettings(_ groups: Set<SettingsGroup>) {
+        guard let source = SettingsClipboard.copied else { return }
+        let records = chosen.map(\.record)
+        busy = true
+        Task.detached {
+            for var r in records {
+                r.params = SettingsClipboard.paste(source, into: r.params, groups: groups)
+                if let data = EditStore.originalData(r),
+                   let engine = DevelopEngine(original: data, seed: r.seed, fallbackDate: r.created) {
+                    engine.maskDir = EditStore.maskDir(r.id)
+                    if let img = engine.renderPreview(r.params) { EditStore.saveThumbnail(img, id: r.id) }
+                }
+                EditStore.save(r)
+            }
+            await MainActor.run {
+                busy = false
+                flash(String(format: L("clip.pastedMany"), records.count))
             }
         }
     }
