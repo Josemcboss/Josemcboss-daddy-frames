@@ -46,7 +46,19 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Botón RAW en el revelado (fotos con RAW): vuelve a revelar desde el RAW original conservando tus ajustes; tócalo otra vez para volver al JPEG de la cámara.
 - Todo lo que sale de la librería se renderiza desde el original con tus parámetros, con marco y sello incluidos.
 
-**Próximamente (en este orden):** Edición Inteligente (Auto, máscaras de sujeto/cielo/fondo, bokeh, borrador, recorte, lotes, historial), cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
+**Edición Inteligente** (todo en el teléfono, sin internet)
+- AUTO: analiza la foto y propone 4 ajustes (auto completo, equilibrar luz, recuperar luces y sombras, color natural).
+- MÁSCARAS: sujeto, persona y fondo con Vision; cielo aproximado (por color y posición); y manuales: pincel, lineal y radial, que se mueven con los dedos. Cada máscara tiene sus propios ajustes de luz y color, invertir, suavidad y densidad.
+- Presets adaptativos (interruptor en PRESETS: ajusta exposición y balance a cada foto). Los presets de Lightroom con degradados, radiales y máscaras de sujeto, cielo o fondo ahora se aplican como máscaras (aproximado; los pinceles, rangos y profundidad de Lightroom no).
+- Bokeh (EFECTOS): usa la profundidad de las fotos retrato o el sujeto detectado.
+- BORRAR: borrador de objetos clásico, sin IA ni modelos descargados. Sanar rellena con el entorno; Clonar copia otra zona.
+- RECORTE: proporciones 1:1, 4:5, 9:16, 3:4, 2:3, 16:9 y 1.91:1 (Instagram/TikTok), enderezar, girar 90°, espejo, zoom y posición; en Pro, perspectiva. Tamaño al exportar (1080, 1350, 1920, 2048, 3000, 4096).
+- HIST: deshacer y rehacer (también en la barra superior), versiones con nombre, copiar y pegar ajustes eligiendo grupos.
+- Librería → Seleccionar: Copiar ajustes (una foto) y Pegar ajustes (varias, con selector de qué pegar).
+- Compartir presets como archivo `.dfpreset` (mantiene las máscaras); se abre con AirDrop o Archivos.
+- Limitaciones: no hay Generative Expand; el cielo es una aproximación; el borrador funciona mejor con objetos pequeños.
+
+**Próximamente (en este orden):** cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
 
 **Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
 
