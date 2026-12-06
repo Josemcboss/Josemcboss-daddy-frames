@@ -23,6 +23,8 @@ final class CameraModel: ObservableObject {
     @Published var developRecord: EditRecord?
     @Published var lastThumb: UIImage?
     @Published var showEdits = false
+    @Published var showSettings = false
+    @Published var showFileImporter = false
 
     private var lastRecord: EditRecord?
     private var focusToken = 0
@@ -185,6 +187,35 @@ final class CameraModel: ObservableObject {
             lastRecord = r
             lastThumb = EditStore.thumbnail(r)
         }
+    }
+
+    func notify(_ text: String) { showToast(text) }
+
+    func importFile(_ url: URL) {
+        Task.detached {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            let ext = url.pathExtension.lowercased()
+            guard let data = try? Data(contentsOf: url) else {
+                await self.notify(L("toast.importFail")); return
+            }
+            var record: EditRecord?
+            if DevelopEngine.rawExtensions.contains(ext) {
+                if let jpeg = DevelopEngine.decodeRAW(data, fileExtension: ext) {
+                    record = EditStore.create(original: jpeg, raw: data)
+                }
+            } else {
+                record = EditStore.create(original: data, raw: nil)
+            }
+            await self.openImported(record)
+        }
+    }
+
+    private func openImported(_ record: EditRecord?) {
+        guard let record else { showToast(L("toast.importFail")); return }
+        lastRecord = record
+        lastThumb = EditStore.thumbnail(record)
+        developRecord = record
     }
 
     private func showToast(_ text: String) {

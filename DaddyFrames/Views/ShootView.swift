@@ -1,8 +1,17 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ShootView: View {
     @StateObject private var model = CameraModel()
     @Environment(\.scenePhase) private var scenePhase
+
+    private static let importTypes: [UTType] = {
+        var types: [UTType] = [.image, .rawImage]
+        for ext in DevelopEngine.rawExtensions {
+            if let t = UTType(filenameExtension: ext) { types.append(t) }
+        }
+        return types
+    }()
 
     var body: some View {
         ZStack {
@@ -17,6 +26,12 @@ struct ShootView: View {
             }
         }
         .task { await model.start() }
+        .helpHost()
+        .onAppear { TipCenter.shared.request("last") }
+        .sheet(isPresented: $model.showSettings) { SettingsView() }
+        .fileImporter(isPresented: $model.showFileImporter, allowedContentTypes: Self.importTypes) { result in
+            if case .success(let url) = result { model.importFile(url) }
+        }
         .task { model.loadLastThumb() }
         .fullScreenCover(item: $model.developRecord) { record in
             DevelopView(record: record)

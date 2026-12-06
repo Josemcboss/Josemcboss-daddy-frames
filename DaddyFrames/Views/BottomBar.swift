@@ -2,6 +2,7 @@ import SwiftUI
 
 struct BottomBar: View {
     @ObservedObject var model: CameraModel
+    @AppStorage(SettingsKey.proMode) private var pro = false
 
     var body: some View {
         VStack(spacing: 10) {
@@ -19,20 +20,26 @@ struct BottomBar: View {
                     }
                 }
             }
+            .helpBadge("lens")
 
             evRow
 
-            if model.manualMode { manualPanel }
+            if model.manualMode && pro { manualPanel }
 
             HStack {
-                Button { model.toggleManual() } label: {
-                    Text("M")
-                        .font(.system(size: 16, weight: .bold, design: .monospaced))
-                        .foregroundStyle(model.manualMode ? Color.black : Color.white)
-                        .frame(width: 44, height: 44)
-                        .background(model.manualMode ? Theme.amber : Theme.panel, in: Circle())
+                if pro {
+                    Button { model.toggleManual() } label: {
+                        Text("M")
+                            .font(.system(size: 16, weight: .bold, design: .monospaced))
+                            .foregroundStyle(model.manualMode ? Color.black : Color.white)
+                            .frame(width: 44, height: 44)
+                            .background(model.manualMode ? Theme.amber : Theme.panel, in: Circle())
+                    }
+                    .helpBadge("manual")
+                    .frame(maxWidth: .infinity)
+                } else {
+                    Color.clear.frame(width: 44, height: 44).frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
 
                 Button { model.capture() } label: {
                     ZStack {
@@ -51,9 +58,13 @@ struct BottomBar: View {
                         .frame(width: 44, height: 44)
                         .background(Theme.panel, in: Circle())
                 }
+                .helpBadge("flip")
                 .frame(maxWidth: .infinity)
             }
             .padding(.bottom, 6)
+        }
+        .onChange(of: pro) { _, isPro in
+            if !isPro && model.manualMode { model.toggleManual() }
         }
         .padding(.horizontal, 16)
         .padding(.top, 8)
@@ -78,18 +89,21 @@ struct BottomBar: View {
             .disabled(model.manualMode)
         }
         .opacity(model.manualMode ? 0.4 : 1)
+        .helpBadge("ev")
     }
 
     private var manualPanel: some View {
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Text("SHUTTER").font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.dim).frame(width: 56, alignment: .leading)
+                    .helpBadge("shutter")
                 Slider(value: Binding(get: { model.shutterSlider }, set: { model.shutterSlider = $0; model.manualChanged() }), in: 0...1)
                     .tint(Theme.amber)
                 Text(model.shutterLabel).font(.system(size: 12, design: .monospaced)).frame(width: 64, alignment: .trailing)
             }
             HStack(spacing: 8) {
                 Text("ISO").font(.system(size: 10, design: .monospaced)).foregroundStyle(Theme.dim).frame(width: 56, alignment: .leading)
+                    .helpBadge("iso")
                 Slider(value: Binding(get: { Double(model.iso) }, set: { model.iso = Float($0); model.manualChanged() }),
                        in: Double(model.caps.minISO)...Double(max(model.caps.maxISO, model.caps.minISO + 1)))
                     .tint(Theme.amber)

@@ -28,6 +28,7 @@ targets:
         UIStatusBarHidden: true
         ITSAppUsesNonExemptEncryption: false
         NSCameraUsageDescription: "Daddy Frames necesita la cámara para mostrar el visor y tomar tus fotos."
+        NSMicrophoneUsageDescription: "Daddy Frames usa el micrófono para grabar el sonido de tus videos."
         NSPhotoLibraryAddUsageDescription: "Daddy Frames guarda tus fotos en el carrete."
         NSPhotoLibraryUsageDescription: "Daddy Frames accede a tus fotos para que puedas importarlas y revelarlas."
     settings:

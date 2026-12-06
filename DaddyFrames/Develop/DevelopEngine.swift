@@ -38,6 +38,24 @@ final class DevelopEngine: @unchecked Sendable {
         return CIImage(cgImage: cg)
     }
 
+    // MARK: - RAW externos
+
+    static let rawExtensions: Set<String> = ["dng", "cr2", "cr3", "nef", "raf", "arw", "fff", "nrw", "orf", "rw2"]
+
+    /// Revela un RAW (DNG, CR2, CR3, NEF, RAF, ARW, FFF...) con CIRAWFilter y devuelve un JPEG de alta calidad.
+    static func decodeRAW(_ data: Data, fileExtension: String) -> Data? {
+        let hint = UTType(filenameExtension: fileExtension)?.identifier
+        guard let raw = CIRAWFilter(imageData: data, identifierHint: hint),
+              let image = raw.outputImage else { return nil }
+        let context = CIContext()
+        guard let cg = context.createCGImage(image, from: image.extent) else { return nil }
+        let output = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(output, UTType.jpeg.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: 0.95] as CFDictionary)
+        guard CGImageDestinationFinalize(dest) else { return nil }
+        return output as Data
+    }
+
     // MARK: - Render
 
     func renderPreview(_ params: DevelopParams) -> UIImage? {
@@ -93,6 +111,17 @@ final class DevelopEngine: @unchecked Sendable {
             let f = CIFilter.exposureAdjust()
             f.inputImage = img
             f.ev = Float(p[P.exposure])
+            img = f.outputImage ?? img
+        }
+
+        // Tone Fusion: recupera sombras y altas luces a la vez
+        if p[P.toneFusion] > 0 {
+            let tf = p[P.toneFusion]
+            let f = CIFilter.highlightShadowAdjust()
+            f.inputImage = img
+            f.shadowAmount = Float(tf * 0.9)
+            f.highlightAmount = Float(1 - tf * 0.7)
+            f.radius = Float(30 * s)
             img = f.outputImage ?? img
         }
 

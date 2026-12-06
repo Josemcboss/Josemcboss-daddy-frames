@@ -3,6 +3,15 @@ import SwiftUI
 enum DevTab: String, CaseIterable, Identifiable {
     case looks = "LOOKS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS"
     var id: String { rawValue }
+    var helpTopic: String {
+        switch self {
+        case .looks: return "looks"
+        case .light: return "exposure"
+        case .color: return "hsl"
+        case .curves: return "curves"
+        case .effects: return "grain"
+        }
+    }
 }
 
 struct LooksPanel: View {
@@ -40,19 +49,24 @@ struct LooksPanel: View {
 
 struct LightPanel: View {
     @ObservedObject var session: DevelopSession
+    @AppStorage(SettingsKey.proMode) private var pro = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 2) {
-                ParamSlider(title: "EXPOSICIÓN", value: session.binding(P.exposure), range: -2...2)
-                ParamSlider(title: "CONTRASTE", value: session.binding(P.contrast))
-                ParamSlider(title: "ALTAS LUCES", value: session.binding(P.highlights))
-                ParamSlider(title: "SOMBRAS", value: session.binding(P.shadows))
-                ParamSlider(title: "BLANCOS", value: session.binding(P.whites))
-                ParamSlider(title: "NEGROS", value: session.binding(P.blacks))
-                ParamSlider(title: "FADE", value: session.binding(P.fade), range: 0...1)
-                ParamSlider(title: "TEMPERATURA", value: session.binding(P.temp))
-                ParamSlider(title: "TINTE", value: session.binding(P.tint))
+                ParamSlider(title: "EXPOSICIÓN", help: "exposure", value: session.binding(P.exposure), range: -2...2)
+                ParamSlider(title: "TONE FUSION", help: "toneFusion", value: session.binding(P.toneFusion), range: 0...1, format: "%.2f")
+                ParamSlider(title: "CONTRASTE", help: "contrast", value: session.binding(P.contrast))
+                if pro {
+                    ParamSlider(title: "ALTAS LUCES", help: "highlights", value: session.binding(P.highlights))
+                    ParamSlider(title: "SOMBRAS", help: "shadows", value: session.binding(P.shadows))
+                    ParamSlider(title: "BLANCOS", help: "whites", value: session.binding(P.whites))
+                    ParamSlider(title: "NEGROS", help: "blacks", value: session.binding(P.blacks))
+                }
+                ParamSlider(title: "FADE", help: "fade", value: session.binding(P.fade), range: 0...1)
+                ParamSlider(title: "TEMPERATURA", help: "temp", value: session.binding(P.temp))
+                ParamSlider(title: "TINTE", help: "tint", value: session.binding(P.tint))
+                if !pro { Text(L("easy.moreInPro")).font(.system(size: 10)).foregroundStyle(Theme.dim).padding(.top, 4) }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
         }
@@ -66,6 +80,7 @@ enum ColorMode: String, CaseIterable, Identifiable {
 
 struct ColorPanel: View {
     @ObservedObject var session: DevelopSession
+    @AppStorage(SettingsKey.proMode) private var pro = false
     @State private var mode: ColorMode = .mixer
     @State private var band = 0
     @State private var zone = 0
@@ -77,18 +92,25 @@ struct ColorPanel: View {
 
     var body: some View {
         VStack(spacing: 4) {
-            Picker("", selection: $mode) {
-                ForEach(ColorMode.allCases) { Text($0.rawValue).tag($0) }
+            if pro {
+                Picker("", selection: $mode) {
+                    ForEach(ColorMode.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 14).padding(.top, 8)
             }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 14).padding(.top, 8)
 
             ScrollView {
                 VStack(spacing: 2) {
+                    if !pro {
+                        ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.saturation))
+                        Text(L("easy.moreInPro")).font(.system(size: 10)).foregroundStyle(Theme.dim).padding(.top, 4)
+                    } else {
                     switch mode {
                     case .mixer: mixer
                     case .grading: grading
                     case .calibration: calibration
+                    }
                     }
                 }
                 .padding(.horizontal, 14).padding(.bottom, 8)
@@ -97,7 +119,7 @@ struct ColorPanel: View {
     }
 
     @ViewBuilder private var mixer: some View {
-        ParamSlider(title: "SATURACIÓN", value: session.binding(P.saturation))
+        ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.saturation))
         HStack(spacing: 12) {
             ForEach(0..<8, id: \.self) { i in
                 Button { band = i } label: {
@@ -110,8 +132,8 @@ struct ColorPanel: View {
         }
         .padding(.vertical, 6)
         let key = P.bands[band]
-        ParamSlider(title: "TONO", value: session.binding(P.hsl(key, "h")))
-        ParamSlider(title: "SATURACIÓN", value: session.binding(P.hsl(key, "s")))
+        ParamSlider(title: "TONO", help: "hsl", value: session.binding(P.hsl(key, "h")))
+        ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.hsl(key, "s")))
         ParamSlider(title: "LUMINANCIA", value: session.binding(P.hsl(key, "l")))
     }
 
@@ -126,14 +148,14 @@ struct ColorPanel: View {
             Circle()
                 .fill(Color(hue: session.params[P.grade(z, "hue")], saturation: max(session.params[P.grade(z, "sat")], 0.05), brightness: 1))
                 .frame(width: 18, height: 18)
-            ParamSlider(title: "TONO", value: session.binding(P.grade(z, "hue")), range: 0...1, format: "%.2f")
+            ParamSlider(title: "TONO", help: "grading", value: session.binding(P.grade(z, "hue")), range: 0...1, format: "%.2f")
         }
-        ParamSlider(title: "SATURACIÓN", value: session.binding(P.grade(z, "sat")), range: 0...1, format: "%.2f")
+        ParamSlider(title: "SATURACIÓN", help: "saturation", value: session.binding(P.grade(z, "sat")), range: 0...1, format: "%.2f")
         ParamSlider(title: "LUMINANCIA", value: session.binding(P.grade(z, "lum")))
     }
 
     @ViewBuilder private var calibration: some View {
-        ParamSlider(title: "TINTE SOMBRAS", value: session.binding(P.calShadowTint))
+        ParamSlider(title: "TINTE SOMBRAS", help: "calibration", value: session.binding(P.calShadowTint))
         ParamSlider(title: "ROJO · TONO", value: session.binding(P.cal("r", "hue")))
         ParamSlider(title: "ROJO · SAT", value: session.binding(P.cal("r", "sat")))
         ParamSlider(title: "VERDE · TONO", value: session.binding(P.cal("g", "hue")))
@@ -172,20 +194,24 @@ struct CurvesPanel: View {
 
 struct EffectsPanel: View {
     @ObservedObject var session: DevelopSession
+    @AppStorage(SettingsKey.proMode) private var pro = false
 
     var body: some View {
         ScrollView {
             VStack(spacing: 2) {
-                ParamSlider(title: "GRANO", value: session.binding(P.grainAmount), range: 0...1, format: "%.2f")
-                ParamSlider(title: "TAMAÑO GRANO", value: session.binding(P.grainSize), range: 0...1, format: "%.2f")
-                ParamSlider(title: "HALACIÓN", value: session.binding(P.halation), range: 0...1, format: "%.2f")
-                ParamSlider(title: "GLOW", value: session.binding(P.glow), range: 0...1, format: "%.2f")
-                ParamSlider(title: "LIGHT LEAK", value: session.binding(P.leakAmount), range: 0...1, format: "%.2f")
-                ParamSlider(title: "LEAK · TIPO", value: session.binding(P.leakVariant), range: 0...3, step: 1, format: "%.0f")
-                ParamSlider(title: "RAYONES", value: session.binding(P.scratches), range: 0...1, format: "%.2f")
-                ParamSlider(title: "POLVO", value: session.binding(P.dust), range: 0...1, format: "%.2f")
-                ParamSlider(title: "MOTION BLUR", value: session.binding(P.motion), range: 0...1, format: "%.2f")
-                ParamSlider(title: "VIÑETA", value: session.binding(P.vignette), range: 0...1, format: "%.2f")
+                ParamSlider(title: "GRANO", help: "grain", value: session.binding(P.grainAmount), range: 0...1, format: "%.2f")
+                if pro { ParamSlider(title: "TAMAÑO GRANO", help: "grainSize", value: session.binding(P.grainSize), range: 0...1, format: "%.2f") }
+                ParamSlider(title: "HALACIÓN", help: "halation", value: session.binding(P.halation), range: 0...1, format: "%.2f")
+                ParamSlider(title: "GLOW", help: "glow", value: session.binding(P.glow), range: 0...1, format: "%.2f")
+                ParamSlider(title: "LIGHT LEAK", help: "leak", value: session.binding(P.leakAmount), range: 0...1, format: "%.2f")
+                if pro {
+                ParamSlider(title: "LEAK · TIPO", help: "leakType", value: session.binding(P.leakVariant), range: 0...3, step: 1, format: "%.0f")
+                ParamSlider(title: "RAYONES", help: "scratches", value: session.binding(P.scratches), range: 0...1, format: "%.2f")
+                ParamSlider(title: "POLVO", help: "dust", value: session.binding(P.dust), range: 0...1, format: "%.2f")
+                ParamSlider(title: "MOTION BLUR", help: "motion", value: session.binding(P.motion), range: 0...1, format: "%.2f")
+                }
+                ParamSlider(title: "VIÑETA", help: "vignette", value: session.binding(P.vignette), range: 0...1, format: "%.2f")
+                if !pro { Text(L("easy.moreInPro")).font(.system(size: 10)).foregroundStyle(Theme.dim).padding(.top, 4) }
             }
             .padding(.horizontal, 14).padding(.vertical, 8)
         }

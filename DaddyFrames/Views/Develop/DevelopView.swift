@@ -4,6 +4,7 @@ struct DevelopView: View {
     @StateObject private var session: DevelopSession
     @Environment(\.dismiss) private var dismiss
     @State private var tab: DevTab = .looks
+    @AppStorage(SettingsKey.proMode) private var pro = false
 
     init(record: EditRecord) {
         _session = StateObject(wrappedValue: DevelopSession(record: record))
@@ -20,6 +21,9 @@ struct DevelopView: View {
         }
         .background(Theme.background.ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .helpHost()
+        .onChange(of: pro) { _, isPro in if !isPro && tab == .curves { tab = .looks } }
+        .onAppear { TipCenter.shared.request("looks") }
         .overlay(alignment: .top) {
             if let message = session.message {
                 Text(message)
@@ -89,7 +93,7 @@ struct DevelopView: View {
 
     private var tabBar: some View {
         HStack(spacing: 0) {
-            ForEach(DevTab.allCases) { t in
+            ForEach(DevTab.allCases.filter { pro || $0 != .curves }) { t in
                 Button { tab = t } label: {
                     Text(t.rawValue)
                         .font(.system(size: 11, weight: .bold, design: .monospaced))
@@ -99,6 +103,7 @@ struct DevelopView: View {
                             Rectangle().fill(tab == t ? Theme.amber : Color.clear).frame(height: 2)
                         }
                 }
+                .helpBadge(t.helpTopic)
             }
         }
         .background(Theme.panel)

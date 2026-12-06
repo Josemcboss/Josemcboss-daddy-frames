@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ParamSlider: View {
     let title: String
+    var help: String? = nil
     @Binding var value: Double
     var range: ClosedRange<Double> = -1...1
     var step: Double? = nil
@@ -14,6 +15,7 @@ struct ParamSlider: View {
                 .foregroundStyle(Theme.dim)
                 .frame(width: 84, alignment: .leading)
                 .onTapGesture(count: 2) { value = 0 }
+                .modifier(OptionalHelp(topic: help))
             slider
             Text(String(format: format, value))
                 .font(.system(size: 11, design: .monospaced))
@@ -29,5 +31,12 @@ struct ParamSlider: View {
         } else {
             Slider(value: $value, in: range).tint(Theme.amber)
         }
+    }
+}
+
+struct OptionalHelp: ViewModifier {
+    let topic: String?
+    func body(content: Content) -> some View {
+        if let topic { content.helpBadge(topic) } else { content }
     }
 }

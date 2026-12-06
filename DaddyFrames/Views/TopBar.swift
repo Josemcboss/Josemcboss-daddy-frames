@@ -4,13 +4,17 @@ import PhotosUI
 struct TopBar: View {
     @ObservedObject var model: CameraModel
     @State private var pickerItem: PhotosPickerItem?
+    @AppStorage(SettingsKey.proMode) private var pro = false
 
     var body: some View {
         HStack(spacing: 6) {
-            if model.caps.hasFlash {
-                barButton(systemName: model.flash.symbol, active: model.flash != .off) { model.cycleFlash() }
+            barButton(systemName: model.caps.hasFlash ? model.flash.symbol : "bolt.slash",
+                      active: model.caps.hasFlash && model.flash != .off, disabled: !model.caps.hasFlash) {
+                if model.caps.hasFlash { model.cycleFlash() } else { model.notify(L("toast.noFlash")) }
             }
+            .helpBadge("flash")
             barButton(systemName: "grid", active: model.showGrid) { model.showGrid.toggle() }
+                .helpBadge("grid")
 
             Menu {
                 Picker("Relación", selection: $model.ratio) {
@@ -20,21 +24,23 @@ struct TopBar: View {
                 Text(model.ratio.rawValue)
                     .font(.system(size: 13, weight: .semibold, design: .monospaced))
                     .foregroundStyle(Color.white)
-                    .frame(minWidth: 44, minHeight: 36)
+                    .frame(minWidth: 40, minHeight: 36)
             }
+            .helpBadge("ratio")
 
-            if model.caps.supportsRAW {
+            if pro {
                 Button {
-                    model.rawEnabled.toggle()
+                    if model.caps.supportsRAW { model.rawEnabled.toggle() } else { model.notify(L("toast.noRaw")) }
                 } label: {
                     Text(model.caps.supportsProRAW ? "ProRAW" : "RAW")
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(model.rawEnabled ? Color.black : Color.white)
+                        .foregroundStyle(model.rawEnabled ? Color.black : (model.caps.supportsRAW ? Color.white : Theme.dim))
                         .padding(.horizontal, 8).frame(minHeight: 26)
                         .background(model.rawEnabled ? Theme.amber : Color.clear, in: RoundedRectangle(cornerRadius: 4))
                         .overlay(RoundedRectangle(cornerRadius: 4).stroke(model.rawEnabled ? Theme.amber : Theme.dim, lineWidth: 1))
                 }
                 .frame(minHeight: 36)
+                .helpBadge("raw")
             }
 
             Spacer()
@@ -43,9 +49,17 @@ struct TopBar: View {
                 Image(systemName: "photo.badge.plus")
                     .font(.system(size: 16))
                     .foregroundStyle(Color.white)
-                    .frame(width: 40, height: 36)
+                    .frame(width: 36, height: 36)
             }
-            barButton(systemName: "square.grid.2x2", active: false) { model.showEdits = true }
+            .helpBadge("import")
+            Menu {
+                Button { model.showEdits = true } label: { Label(L("menu.edits"), systemImage: "square.grid.2x2") }
+                Button { model.showFileImporter = true } label: { Label(L("menu.importFile"), systemImage: "doc.badge.plus") }
+                Button { model.showSettings = true } label: { Label(L("menu.settings"), systemImage: "gearshape") }
+            } label: {
+                Image(systemName: "ellipsis.circle").font(.system(size: 17)).foregroundStyle(Color.white)
+                    .frame(width: 36, height: 36)
+            }
             Button { model.openLast() } label: {
                 ZStack {
                     RoundedRectangle(cornerRadius: 4).fill(Theme.panel)
@@ -59,6 +73,7 @@ struct TopBar: View {
                 .clipShape(RoundedRectangle(cornerRadius: 4))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Theme.amber, lineWidth: 1))
             }
+            .helpBadge("last")
         }
         .padding(.horizontal, 12)
         .frame(height: 48)
@@ -73,12 +88,12 @@ struct TopBar: View {
         }
     }
 
-    private func barButton(systemName: String, active: Bool, action: @escaping () -> Void) -> some View {
+    private func barButton(systemName: String, active: Bool, disabled: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: systemName)
                 .font(.system(size: 16))
-                .foregroundStyle(active ? Theme.amber : Color.white)
-                .frame(width: 44, height: 36)
+                .foregroundStyle(disabled ? Theme.dim : (active ? Theme.amber : Color.white))
+                .frame(width: 38, height: 36)
         }
     }
 }
