@@ -80,7 +80,6 @@ final class PresetTests: XCTestCase {
         XCTAssertNil(r.values[P.tint])
         // mono_old no usa color grading, aunque traiga Blending/Balance: sin aviso
         XCTAssertFalse(r.warnings.contains(CRSMapper.gradingWarning))
-        XCTAssertTrue(r.warnings.contains(CRSMapper.gradingWarning))
         XCTAssertEqual(r.curves["r"]?.count, 3)
         let master = try XCTUnwrap(r.curves["rgb"])
         XCTAssertEqual(master.count, 11)
