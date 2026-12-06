@@ -89,6 +89,7 @@ final class CameraModel: ObservableObject {
     func cycleFlash() { flash = flash.next }
 
     func setZoom(_ factor: CGFloat) {
+        guard factor.isFinite else { return }
         let c = min(max(factor, caps.minZoom), caps.maxZoom)
         zoomFactor = c
         service.setZoom(c, animated: false)
@@ -101,6 +102,7 @@ final class CameraModel: ObservableObject {
     }
 
     func pinchChanged(_ magnification: CGFloat) {
+        guard magnification.isFinite, magnification > 0 else { return }
         if pinchBase == nil { pinchBase = zoomFactor }
         setZoom((pinchBase ?? zoomFactor) * magnification)
     }
