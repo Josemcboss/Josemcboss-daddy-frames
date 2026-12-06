@@ -61,7 +61,8 @@ enum Geo {
         let dv = abs(v) * 0.15
         let dh = abs(hz) * 0.15
         k *= (1 - dv) / (1 + dv) * (1 - dh) / (1 + dh)
-        return min(k, 1) * 0.995
+        // Pequeño margen solo si hay giro o perspectiva (los bordes quedan interpolados).
+        return min(k, 1) * (t > 1e-6 || dv > 0 || dh > 0 ? 0.995 : 1)
     }
 
     /// Tamaño de la imagen tras girar 90°, enderezar y corregir perspectiva (antes del recorte libre).

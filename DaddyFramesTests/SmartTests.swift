@@ -24,7 +24,7 @@ final class SmartTests: XCTestCase {
     func testAutoFactorForSquareAt45Degrees() {
         let k = Geo.autoFactor(width: 100, height: 100, degrees: 45, vert: 0, horiz: 0)
         XCTAssertEqual(k, 0.995 / 2.0.squareRoot(), accuracy: 0.002)
-        XCTAssertEqual(Geo.autoFactor(width: 100, height: 100, degrees: 0, vert: 0, horiz: 0), 0.995, accuracy: 1e-9)
+        XCTAssertEqual(Geo.autoFactor(width: 100, height: 100, degrees: 0, vert: 0, horiz: 0), 1, accuracy: 1e-9)
     }
 
     func testCropRectKeepsRatioInsideTheImage() {
