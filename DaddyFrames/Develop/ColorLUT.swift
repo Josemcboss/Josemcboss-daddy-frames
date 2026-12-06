@@ -35,7 +35,7 @@ enum ColorLUT {
         let contrast: Float, fade: Float
         let master: [Float], curveR: [Float], curveG: [Float], curveB: [Float]
         let useCurves: Bool
-        let saturation: Float
+        let saturation: Float, vibrance: Float
         let hueShift: [Float], satShift: [Float], lumShift: [Float]
         let useHSL: Bool
         let gradeTint: [SIMD3<Float>], gradeSat: [Float], gradeLum: [Float]
@@ -47,11 +47,12 @@ enum ColorLUT {
         init(_ p: DevelopParams) {
             let t = Float(p[P.temp]), ti = Float(p[P.tint])
             gain = SIMD3<Float>(1 + 0.18 * t + 0.04 * ti, 1 - 0.15 * ti, 1 - 0.22 * t + 0.04 * ti)
-            blackPoint = -Float(p[P.blacks]) * 0.08
+            let dehaze = Float(p[P.dehaze])
+            blackPoint = -Float(p[P.blacks]) * 0.08 + dehaze * 0.05
             whitePoint = 1 - Float(p[P.whites]) * 0.10
             shadows = Float(p[P.shadows])
             highlights = Float(p[P.highlights])
-            contrast = Float(p[P.contrast])
+            contrast = min(max(Float(p[P.contrast]) + dehaze * 0.25, -1), 1)
             fade = Float(p[P.fade])
 
             useCurves = ["rgb", "r", "g", "b"].contains { p.curve($0) != CurveMath.identity }
@@ -59,7 +60,8 @@ enum ColorLUT {
             curveR = CurveMath.table(p.curve("r"))
             curveG = CurveMath.table(p.curve("g"))
             curveB = CurveMath.table(p.curve("b"))
-            saturation = Float(p[P.saturation])
+            saturation = Float(p[P.saturation]) + dehaze * 0.12
+            vibrance = Float(p[P.vibrance])
 
             var hs = [Float](), ss = [Float](), ls = [Float]()
             var any = false
@@ -145,6 +147,14 @@ enum ColorLUT {
                 let l = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
                 c = SIMD3<Float>(repeating: l) + (c - SIMD3<Float>(repeating: l)) * (1 + saturation)
                 c = clamp01(c)
+            }
+
+            // Vibrance: sube más los colores poco saturados
+            if vibrance != 0 {
+                let mx = max(c.x, max(c.y, c.z)), mn = min(c.x, min(c.y, c.z))
+                let amount = vibrance * (1 - min(max(mx - mn, 0), 1))
+                let l = 0.2126 * c.x + 0.7152 * c.y + 0.0722 * c.z
+                c = clamp01(SIMD3<Float>(repeating: l) + (c - SIMD3<Float>(repeating: l)) * (1 + amount))
             }
 
             // Mezclador HSL
