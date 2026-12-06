@@ -22,16 +22,20 @@ DaddyFrames/
   Poses/      (Fase 6) siluetas y categorías
 ```
 
-## Fases (plan de 8 fases)
+## Fases (plan de 10 fases)
 
 1. **SHOOT** (hecha) — visor, tap para enfocar/exponer, EV, flash, frontal/trasera, lentes y zoom, ratios, cuadrícula, RAW/ProRAW, obturación e ISO manuales.
-2. **DEVELOP** (hecha, en prueba) — looks desarmables, luz, color (HSL, grading, curvas, calibración), efectos, Tone Fusion, importar RAW externos (DNG, CR2, CR3, NEF, RAF, ARW, FFF); edición no destructiva.
-3. **FINISH** — marcos (Plain, White, Paper, Black, Negative, Specs con EXIF) y sello de fecha.
-4. **KEEP** — librería SwiftData con cada edición sobre el original/RAW; importar, guardar, compartir.
-5. **CÁMARA PRO** (nueva) — Process Zero / Foto Natural, looks en vivo en el visor, focus peaking y loupe, balance de blancos manual con presets, guías (tercios, áurea, rabatment, centro, horizonte), macro automático, histograma y zebras, lectura técnica del hardware, HUD interactivo.
-6. **VIDEO** (nueva) — H.264/HEVC/ProRes hasta 4K, frame rate, shutter angle, HUD (timecode, vúmetro, batería, espacio), audio AAC/PCM y selector de micrófono, LUTs .cube en vivo y en video, 16:9 con el teléfono vertical, ocultar HUD deslizando, pestaña Media. Sin Blackmagic Cloud ni DaVinci.
-7. **FIND THE SHOT** — Auto Frame / Your Frame, guía, tracking en vivo (Vision).
-8. **POSES** — siluetas superpuestas por categoría.
+2. **DEVELOP** (hecha) — looks desarmables, luz, color (HSL, grading, curvas, calibración), efectos, Tone Fusion, importar RAW externos (DNG, CR2, CR3, NEF, RAF, ARW, FFF); edición no destructiva.
+3. **PRESETS DE LIGHTROOM** (nueva, en prueba) — importar .xmp, .dng con preset incrustado, .zip y .lrtemplate; parser crs: → motor; avisos si usan perfil de Adobe o máscaras; exportar .xmp; colecciones, favoritos, miniaturas, intensidad 0–100 %; Vibrance, Dehaze, Textura, Claridad, Nitidez y Reducción de ruido. Los presets en vivo en el visor (A6) se hacen en la fase 7 junto a los looks en vivo.
+4. **FINISH** — marcos (Plain, White, Paper, Black, Negative, Specs con EXIF) y sello de fecha.
+5. **KEEP** — librería SwiftData con cada edición sobre el original/RAW; importar, guardar, compartir.
+6. **EDICIÓN INTELIGENTE** (nueva, sección B de Lightroom, todo en el dispositivo) — acciones rápidas (Auto), máscaras con Vision (sujeto, cielo, fondo) y manuales (pincel, lineal, radial), presets adaptativos, bokeh con profundidad, borrador de objetos (relleno clásico; LaMa solo si el tamaño lo permite y tras avisar), recorte/enderezar/perspectiva con proporciones de redes, edición por lotes (copiar/pegar ajustes), historial con deshacer/rehacer y antes/después, compartir presets como archivo. Sin Generative Expand.
+7. **CÁMARA PRO** — Process Zero / Foto Natural, looks y presets en vivo en el visor, focus peaking y loupe, balance de blancos manual con presets, guías (tercios, áurea, rabatment, centro, horizonte), macro automático, histograma y zebras, lectura técnica del hardware, HUD interactivo.
+8. **VIDEO** — H.264/HEVC/ProRes hasta 4K, frame rate, shutter angle, HUD (timecode, vúmetro, batería, espacio), audio AAC/PCM y selector de micrófono, LUTs .cube en vivo y en video, 16:9 con el teléfono vertical, ocultar HUD deslizando, pestaña Media. **Edición de video (B15)**: luz, color, presets y LUTs aplicados a clips, y recortar inicio y final. Sin Blackmagic Cloud ni DaVinci.
+9. **FIND THE SHOT** — Auto Frame / Your Frame, guía, tracking en vivo (Vision).
+10. **POSES** — siluetas superpuestas por categoría.
+
+**Idea futura (no se implementa):** Generative Expand, porque requiere IA en la nube.
 
 ### Transversal: Modo Fácil / Pro y ayuda (desde ahora, en todas las fases)
 
@@ -57,3 +61,13 @@ DaddyFrames/
 - Entradas al revelado: miniatura de la última foto, importar desde Fotos, y lista de ediciones (la librería completa llega en la Fase 4).
 - Tone Fusion usa `CIHighlightShadowAdjust` (local) antes de la LUT de color.
 - RAW externos: `CIRAWFilter` los revela a un JPEG de alta calidad que sirve de base del revelado; el archivo RAW original se conserva junto a la edición. Se importan desde Archivos (menú ⋯).
+
+## Decisiones de Presets de Lightroom
+
+- Solo se importan presets que el usuario ya tiene; el repositorio no incluye presets, perfiles ni assets de Adobe. Los archivos de prueba (`DaddyFramesTests/Fixtures`) están hechos a mano.
+- Un preset guardado conserva sus valores (incluidos ceros explícitos, que reinician ese control) y sus curvas en `Documents/Presets/<id>.json`. Se aplica sobre los ajustes actuales; la intensidad mezcla entre los ajustes de antes y los del preset. Si se toca otro control, el preset queda fijo.
+- Conversión de escalas: sliders de Lightroom (−100…100) → −1…1; exposición limitada a ±2 EV; color grading con tono 0–360 → 0–1; temperatura/tinte relativos (`IncrementalTemperature/Tint`); las absolutas solo si `WhiteBalance="Custom"`.
+- Aproximaciones: curva paramétrica → se suma a la curva RGB; Claridad/Textura/Nitidez con máscara de enfoque; Dehaze con contraste, negros y saturación; mezcla y balance del color grading se ignoran (con aviso).
+- Se ignora el contenido de `crs:Look` (perfil con LUT de Adobe) y de las máscaras/correcciones locales, con aviso en español.
+- Exportar `.xmp`: formato "Para Lightroom" (solo atributos `crs:`; el fade se aproxima levantando los negros de la curva) o "con efectos propios", que añade atributos `df:` (halación, light leaks…) que Lightroom ignora y Daddy Frames recupera.
+- Tests: target `DaddyFramesTests` (XCTest, simulador) en el job `test` de Actions.
