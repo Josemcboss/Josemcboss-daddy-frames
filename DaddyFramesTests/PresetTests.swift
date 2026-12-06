@@ -207,7 +207,8 @@ final class PresetTests: XCTestCase {
         p[P.fade] = 0.5
         p[P.halation] = 0.5
         let xml = XMPExporter.xmp(name: "Fade", params: p, includeExtras: false)
-        XCTAssertFalse(xml.contains("df:"))
+        XCTAssertFalse(xml.contains("xmlns:df"))
+        XCTAssertFalse(xml.contains(" df:"))
         XCTAssertTrue(xml.contains("crs:ToneCurvePV2012"))
         let r = try XCTUnwrap(PresetImporter.record(data: Data(xml.utf8), ext: "xmp", name: "x", collection: "T"))
         XCTAssertNil(r.values[P.halation])
