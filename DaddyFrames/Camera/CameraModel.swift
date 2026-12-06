@@ -173,7 +173,7 @@ final class CameraModel: ObservableObject {
     }
 
     func importPhoto(_ data: Data) {
-        if let r = EditStore.create(original: data, raw: nil) {
+        if let r = EditStore.create(original: data, raw: nil, source: "photos") {
             lastRecord = r
             lastThumb = EditStore.thumbnail(r)
             developRecord = r
@@ -202,10 +202,10 @@ final class CameraModel: ObservableObject {
             var record: EditRecord?
             if DevelopEngine.rawExtensions.contains(ext) {
                 if let jpeg = DevelopEngine.decodeRAW(data, fileExtension: ext) {
-                    record = EditStore.create(original: jpeg, raw: data)
+                    record = EditStore.create(original: jpeg, raw: data, source: "file")
                 }
             } else {
-                record = EditStore.create(original: data, raw: nil)
+                record = EditStore.create(original: data, raw: nil, source: "file")
             }
             await self.openImported(record)
         }

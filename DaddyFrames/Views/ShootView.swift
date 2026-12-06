@@ -37,7 +37,7 @@ struct ShootView: View {
             DevelopView(record: record)
         }
         .sheet(isPresented: $model.showEdits) {
-            EditsListView { record in
+            LibraryView { record in
                 Task {
                     try? await Task.sleep(nanoseconds: 450_000_000)
                     model.developRecord = record

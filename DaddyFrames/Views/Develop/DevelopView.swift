@@ -59,6 +59,16 @@ struct DevelopView: View {
                         .onChanged { _ in session.showOriginal = true }
                         .onEnded { _ in session.showOriginal = false }
                 )
+            if session.hasRaw {
+                Button { session.fromRaw ? session.useCameraBase() : session.useRawBase() } label: {
+                    Text("RAW")
+                        .font(.system(size: 11, weight: .bold, design: .monospaced))
+                        .foregroundStyle(session.fromRaw ? Color.black : Color.white)
+                        .padding(.horizontal, 8).frame(height: 28)
+                        .background(session.fromRaw ? Theme.amber : Theme.panel, in: Capsule())
+                }
+                .helpBadge("rawBase")
+            }
             Button { session.resetAll() } label: {
                 Image(systemName: "arrow.counterclockwise").font(.system(size: 16))
                     .frame(width: 36, height: 40)
@@ -119,55 +129,5 @@ struct DevelopView: View {
         case .effects: EffectsPanel(session: session)
         case .finish: FinishPanel(session: session)
         }
-    }
-}
-
-/// Lista de ediciones guardadas (la librería completa llega en la Fase 4).
-struct EditsListView: View {
-    var onOpen: (EditRecord) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var records = EditStore.loadAll()
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                if records.isEmpty {
-                    Text("Aún no hay ediciones. Toma una foto o importa una desde Fotos.")
-                        .font(.system(size: 14)).foregroundStyle(Theme.dim)
-                        .multilineTextAlignment(.center).padding(40)
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 3), spacing: 4) {
-                    ForEach(records) { r in
-                        Button {
-                            dismiss()
-                            onOpen(r)
-                        } label: {
-                            ZStack {
-                                Theme.panel
-                                if let t = EditStore.thumbnail(r) {
-                                    Image(uiImage: t).resizable().scaledToFill()
-                                }
-                            }
-                            .aspectRatio(0.8, contentMode: .fit)
-                            .clipped()
-                        }
-                        .contextMenu {
-                            Button(role: .destructive) {
-                                EditStore.delete(r)
-                                records = EditStore.loadAll()
-                            } label: { Label("Borrar edición", systemImage: "trash") }
-                        }
-                    }
-                }
-                .padding(4)
-            }
-            .background(Theme.background)
-            .navigationTitle("Ediciones")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) { Button("Cerrar") { dismiss() } }
-            }
-        }
-        .preferredColorScheme(.dark)
     }
 }

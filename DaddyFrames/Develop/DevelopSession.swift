@@ -13,7 +13,8 @@ final class RenderGate: @unchecked Sendable {
 final class DevelopSession: ObservableObject, Identifiable {
     var id: String { record.id }
     private(set) var record: EditRecord
-    let engine: DevelopEngine?
+    private(set) var engine: DevelopEngine?
+    @Published var fromRaw = false
 
     @Published var params: DevelopParams {
         didSet {
@@ -46,6 +47,7 @@ final class DevelopSession: ObservableObject, Identifiable {
         } else {
             engine = nil
         }
+        fromRaw = EditStore.isFromRaw(record)
         originalImage = engine?.renderPreview(DevelopParams())
         preview = originalImage
         scheduleRender()
@@ -187,6 +189,54 @@ final class DevelopSession: ObservableObject, Identifiable {
         record.params = params
         EditStore.save(record)
         if let preview { EditStore.saveThumbnail(preview, id: record.id) }
+    }
+
+    // MARK: - Base RAW
+
+    var hasRaw: Bool { record.hasRaw }
+
+    /// Revela de nuevo desde el RAW original; los ajustes se conservan, solo cambia la base.
+    func useRawBase() {
+        guard record.hasRaw, !isExporting else { return }
+        isExporting = true
+        let rec = record
+        Task.detached {
+            var ok = false
+            if let raw = EditStore.rawData(rec),
+               let jpeg = DevelopEngine.decodeRAW(raw, fileExtension: "dng") {
+                ok = EditStore.useRawBase(rec, jpeg: jpeg)
+            }
+            await self.baseChanged(ok, fromRaw: true)
+        }
+    }
+
+    /// Vuelve al JPEG que hizo la cámara.
+    func useCameraBase() {
+        guard !isExporting else { return }
+        isExporting = true
+        let rec = record
+        Task.detached {
+            let ok = EditStore.useCameraBase(rec)
+            await self.baseChanged(ok, fromRaw: false)
+        }
+    }
+
+    private func baseChanged(_ ok: Bool, fromRaw raw: Bool) {
+        isExporting = false
+        guard ok, let data = EditStore.originalData(record),
+              let newEngine = DevelopEngine(original: data, seed: record.seed) else {
+            flash(L("toast.rawFail"))
+            return
+        }
+        engine = newEngine
+        fromRaw = raw
+        presetThumbs = [:]
+        lookThumbs = [:]
+        originalImage = newEngine.renderPreview(DevelopParams())
+        scheduleRender()
+        buildLookThumbs()
+        flush()
+        flash(L(raw ? "toast.rawOn" : "toast.rawOff"))
     }
 
     // MARK: - Exportar

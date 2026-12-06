@@ -169,7 +169,7 @@
 "settings.resetTips" = "Volver a mostrar los avisos";
 "settings.close" = "Cerrar";
 "menu.settings" = "Ajustes";
-"menu.edits" = "Ver ediciones";
+"menu.edits" = "Librería";
 "menu.importFile" = "Importar RAW o foto de Archivos";
 "toast.noFlash" = "Esta cámara no tiene flash.";
 "toast.noRaw" = "Tu iPhone o esta cámara no soporta RAW (necesita iPhone 12 Pro o superior, o cámara trasera compatible).";
@@ -234,6 +234,36 @@
 "help.noise.title" = "Reducción de ruido";
 "help.noise.what" = "Suaviza el granulado digital de las fotos con poca luz.";
 "help.noise.when" = "En fotos nocturnas o con ISO alto. Si luego añades grano de película, mejor poco.";
+
+"toast.rawFail" = "No se pudo cambiar la base de la foto.";
+"toast.rawOn" = "Base: revelado del RAW";
+"toast.rawOff" = "Base: JPEG de la cámara";
+
+"help.rawBase.title" = "Base RAW";
+"help.rawBase.what" = "Vuelve a revelar la foto desde el archivo RAW en vez del JPEG de la cámara. Tus ajustes se mantienen.";
+"help.rawBase.when" = "Cuando quieras recuperar más luces y sombras. Tócalo otra vez para volver al JPEG.";
+
+"help.library.title" = "Librería";
+"help.library.what" = "Aquí se guarda cada foto con sus ajustes, no con los píxeles editados. Puedes volver a editarla cuando quieras.";
+"help.library.when" = "Toca una foto para seguir editándola. Con Seleccionar puedes compartir, guardar o borrar varias a la vez.";
+
+"library.title" = "Librería";
+"library.selected" = "%d seleccionadas";
+"library.close" = "Cerrar";
+"library.select" = "Seleccionar";
+"library.done" = "Listo";
+"library.empty" = "Aún no hay fotos. Toma una o impórtala desde Fotos con el botón de arriba.";
+"library.noFavorites" = "No tienes favoritas todavía.";
+"library.favorite" = "Favorita";
+"library.unfavorite" = "Quitar favorita";
+"library.share" = "Compartir";
+"library.saveRoll" = "Carrete";
+"library.delete" = "Borrar";
+"library.deleteConfirm" = "¿Borrar %d fotos y sus ediciones? No se puede deshacer.";
+"library.exportFail" = "No se pudo exportar la foto.";
+"library.saved" = "%d guardadas en el carrete";
+"library.imported" = "%d importadas";
+"library.instagramOne" = "Elige una sola foto para Instagram.";
 
 "finish.style.none" = "Sin marco";
 "finish.size" = "GROSOR";

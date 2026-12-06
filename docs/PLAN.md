@@ -28,7 +28,7 @@ DaddyFrames/
 2. **DEVELOP** (hecha) — looks desarmables, luz, color (HSL, grading, curvas, calibración), efectos, Tone Fusion, importar RAW externos (DNG, CR2, CR3, NEF, RAF, ARW, FFF); edición no destructiva.
 3. **PRESETS DE LIGHTROOM** (nueva, en prueba) — importar .xmp, .dng con preset incrustado, .zip y .lrtemplate; parser crs: → motor; avisos si usan perfil de Adobe o máscaras; exportar .xmp; colecciones, favoritos, miniaturas, intensidad 0–100 %; Vibrance, Dehaze, Textura, Claridad, Nitidez y Reducción de ruido. Los presets en vivo en el visor (A6) se hacen en la fase 7 junto a los looks en vivo.
 4. **FINISH** (hecha, en prueba) — marcos (Plain, White, Paper, Black, Negative, Specs con EXIF) y sello de fecha.
-5. **KEEP** — librería SwiftData con cada edición sobre el original/RAW; importar, guardar, compartir.
+5. **KEEP** (hecha, en prueba) — librería SwiftData con cada edición sobre el original/RAW; importar de Fotos (varias), guardar en el carrete, compartir (hoja del sistema e Instagram Stories), favoritas y multi-selección (base para edición por lotes). Botón RAW en Develop: revela de nuevo desde el RAW conservando los ajustes.
 6. **EDICIÓN INTELIGENTE** (nueva, sección B de Lightroom, todo en el dispositivo) — acciones rápidas (Auto), máscaras con Vision (sujeto, cielo, fondo) y manuales (pincel, lineal, radial), presets adaptativos, bokeh con profundidad, borrador de objetos (relleno clásico; LaMa solo si el tamaño lo permite y tras avisar), recorte/enderezar/perspectiva con proporciones de redes, edición por lotes (copiar/pegar ajustes), historial con deshacer/rehacer y antes/después, compartir presets como archivo. Sin Generative Expand.
 7. **CÁMARA PRO** — Process Zero / Foto Natural, looks y presets en vivo en el visor, focus peaking y loupe, balance de blancos manual con presets, guías (tercios, áurea, rabatment, centro, horizonte), macro automático, histograma y zebras, lectura técnica del hardware, HUD interactivo.
 8. **VIDEO** — H.264/HEVC/ProRes hasta 4K, frame rate, shutter angle, HUD (timecode, vúmetro, batería, espacio), audio AAC/PCM y selector de micrófono, LUTs .cube en vivo y en video, 16:9 con el teléfono vertical, ocultar HUD deslizando, pestaña Media. **Edición de video (B15)**: luz, color, presets y LUTs aplicados a clips, y recortar inicio y final. Sin Blackmagic Cloud ni DaVinci.
@@ -80,3 +80,10 @@ DaddyFrames/
 - El sello usa la fecha de la toma (`DateTimeOriginal`); si la foto no la trae, la fecha de creación de la edición. Formatos: '24 12 06, 06 12 '24, 2024.12.06. Colores: naranja, rojo, amarillo, blanco.
 - Elegir un look conserva el marco y el sello. Los presets guardados desde la edición no incluyen marco ni sello (no son color).
 - Fácil: estilo, grosor, sello con formato y color. Pro: además fondo oscuro de Specs, esquina y tamaño del sello.
+
+## Decisiones de Librería (KEEP)
+
+- `LibraryItem` (SwiftData) indexa cada edición: parámetros en JSON, favorita, origen y fecha. Los archivos pesados siguen en `Documents/Edits/<id>/`; el índice se sincroniza desde `EditStore` y las ediciones anteriores se migran al arrancar.
+- Exportar siempre re-renderiza desde el original y los parámetros (incluye marco y sello).
+- "Revelar desde RAW": `raw.dng` se revela con `CIRAWFilter` y pasa a ser `original.jpg`; el JPEG de la cámara se guarda como `original-camera.jpg` para poder volver.
+- Instagram: Stories por esquema `instagram-stories://` (una foto); si no está instalado se abre la hoja de compartir.
