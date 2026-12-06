@@ -1,0 +1,183 @@
+/* Textos editables de Daddy Frames (español). */
+
+"help.flash.title" = "Flash";
+"help.flash.what" = "Enciende el flash del teléfono al disparar: apagado, automático o siempre.";
+"help.flash.when" = "De noche o en interiores oscuros; apágalo si quieres una luz más natural.";
+
+"help.grid.title" = "Cuadrícula";
+"help.grid.what" = "Muestra líneas sobre el visor para ayudarte a componer.";
+"help.grid.when" = "Para alinear horizontes y colocar al sujeto en los tercios.";
+
+"help.ratio.title" = "Proporción";
+"help.ratio.what" = "Elige la forma de la foto: 3:4 (completa), 4:5, 1:1 (cuadrada) o 9:16 (historias).";
+"help.ratio.when" = "3:4 para máxima calidad; 4:5 y 1:1 para redes; 9:16 para historias.";
+
+"help.raw.title" = "RAW";
+"help.raw.what" = "Guarda además el archivo RAW sin procesar, con toda la información del sensor.";
+"help.raw.when" = "Cuando quieras revelar con más margen luces y sombras. Ocupa más espacio.";
+
+"help.manual.title" = "Modo manual";
+"help.manual.what" = "Te deja fijar tú la velocidad de obturación y el ISO.";
+"help.manual.when" = "Para movimiento congelado o estela de luz, o si quieres control total.";
+
+"help.shutter.title" = "Obturación";
+"help.shutter.what" = "Cuánto tiempo recibe luz el sensor. Rápido congela el movimiento; lento lo difumina.";
+"help.shutter.when" = "1/500 o más rápido para acción; 1/30 o más lento para estelas, con el móvil quieto.";
+
+"help.iso.title" = "ISO";
+"help.iso.what" = "Sensibilidad del sensor a la luz. Más ISO ilumina pero añade ruido.";
+"help.iso.when" = "Mantenlo bajo de día; súbelo solo si no hay luz y no puedes bajar la obturación.";
+
+"help.ev.title" = "Exposición (EV)";
+"help.ev.what" = "Hace la foto más clara o más oscura antes de disparar.";
+"help.ev.when" = "Bájala si las luces se queman; súbela en escenas a contraluz.";
+
+"help.lens.title" = "Lentes";
+"help.lens.what" = "Cambia entre las cámaras del teléfono: gran angular, normal y teleobjetivo.";
+"help.lens.when" = "Gran angular para paisajes y espacios; tele para retratos y detalles.";
+
+"help.flip.title" = "Cámara frontal";
+"help.flip.what" = "Cambia entre la cámara trasera y la frontal.";
+"help.flip.when" = "Para selfies. La frontal no tiene flash ni RAW.";
+
+"help.import.title" = "Importar de Fotos";
+"help.import.what" = "Abre una foto de tu carrete para revelarla aquí.";
+"help.import.when" = "Para dar un look de película a fotos que ya tienes.";
+
+"help.last.title" = "Última foto";
+"help.last.what" = "Abre la última foto en el revelado para editarla.";
+"help.last.when" = "Justo después de disparar, para darle estilo.";
+
+"help.looks.title" = "Looks";
+"help.looks.what" = "Un look es un punto de partida de película. Después puedes ajustar cada control.";
+"help.looks.when" = "Elige uno que te guste y afínalo con Luz y Color.";
+
+"help.exposure.title" = "Exposición";
+"help.exposure.what" = "Aclara u oscurece toda la imagen.";
+"help.exposure.when" = "Cuando la foto salió algo clara u oscura.";
+
+"help.contrast.title" = "Contraste";
+"help.contrast.what" = "Separa más las partes claras de las oscuras.";
+"help.contrast.when" = "Más contraste da fuerza; menos da un look suave y plano.";
+
+"help.highlights.title" = "Altas luces";
+"help.highlights.what" = "Ajusta solo las zonas más claras.";
+"help.highlights.when" = "Bájalas para recuperar detalle en cielos quemados.";
+
+"help.shadows.title" = "Sombras";
+"help.shadows.what" = "Ajusta solo las zonas oscuras.";
+"help.shadows.when" = "Súbelas para ver detalle en sombras profundas.";
+
+"help.whites.title" = "Blancos";
+"help.whites.what" = "Mueve el punto más blanco de la foto.";
+"help.whites.when" = "Súbelos para que la imagen brille; bájalos si se ve lavada.";
+
+"help.blacks.title" = "Negros";
+"help.blacks.what" = "Mueve el punto más negro de la foto.";
+"help.blacks.when" = "Bájalos para negros profundos; súbelos para un look desvanecido.";
+
+"help.fade.title" = "Fade";
+"help.fade.what" = "Levanta los negros para un aspecto de película desgastada.";
+"help.fade.when" = "Para el típico look de película vieja o de foto instantánea.";
+
+"help.temp.title" = "Temperatura";
+"help.temp.what" = "Hace la foto más cálida (naranja) o más fría (azul).";
+"help.temp.when" = "Para corregir luz amarilla de interior o dar ambiente cálido.";
+
+"help.tint.title" = "Tinte";
+"help.tint.what" = "Desplaza el color entre verde y magenta.";
+"help.tint.when" = "Para corregir luces fluorescentes verdosas.";
+
+"help.toneFusion.title" = "Tone Fusion";
+"help.toneFusion.what" = "Un solo control que recupera detalle en sombras y altas luces a la vez, como el dodge & burn de un cuarto oscuro.";
+"help.toneFusion.when" = "En escenas con mucho contraste, como contraluz o cielos fuertes.";
+
+"help.saturation.title" = "Saturación";
+"help.saturation.what" = "Intensidad de todos los colores. En -1 queda en blanco y negro.";
+"help.saturation.when" = "Sube para colores vivos, baja para un look sobrio o B/N.";
+
+"help.hsl.title" = "Mezclador de color";
+"help.hsl.what" = "Cambia el tono, la saturación y la luminosidad de un color concreto.";
+"help.hsl.when" = "Para volver más verdes los árboles o más suave el naranja de la piel.";
+
+"help.grading.title" = "Color grading";
+"help.grading.what" = "Añade un tinte de color distinto a sombras, medios y altas luces.";
+"help.grading.when" = "Para looks de cine: sombras azuladas y luces cálidas.";
+
+"help.calibration.title" = "Calibración";
+"help.calibration.what" = "Retoca los colores primarios (rojo, verde, azul) de la imagen.";
+"help.calibration.when" = "Para ajustes finos de carácter de película; úsalo con pocos cambios.";
+
+"help.curves.title" = "Curvas";
+"help.curves.what" = "Dibuja cómo se reparte el brillo. Puedes tocar la curva RGB o cada color.";
+"help.curves.when" = "Para contraste fino o tintes en sombras y luces.";
+
+"help.grain.title" = "Grano";
+"help.grain.what" = "Añade el grano de la película.";
+"help.grain.when" = "Da textura y carácter analógico; sube más con películas rápidas.";
+
+"help.grainSize.title" = "Tamaño del grano";
+"help.grainSize.what" = "Hace el grano más fino o más grueso.";
+"help.grainSize.when" = "Grueso para película de ISO alto o look sucio.";
+
+"help.halation.title" = "Halación";
+"help.halation.what" = "Un resplandor rojizo alrededor de las luces fuertes, típico de película de cine.";
+"help.halation.when" = "En fotos nocturnas con farolas o letreros.";
+
+"help.glow.title" = "Glow";
+"help.glow.what" = "Un brillo suave que se desparrama desde las zonas claras.";
+"help.glow.when" = "Para un aire onírico y suave.";
+
+"help.leak.title" = "Light leak";
+"help.leak.what" = "Imita luz que se cuela en la cámara y tiñe una esquina de naranja o rojo.";
+"help.leak.when" = "Para un toque de cámara vieja o desechable.";
+
+"help.leakType.title" = "Tipo de leak";
+"help.leakType.what" = "Cambia la esquina y el color del light leak.";
+"help.leakType.when" = "Prueba los cuatro y quédate con el que mejor encaje.";
+
+"help.scratches.title" = "Rayones";
+"help.scratches.what" = "Líneas verticales como las de una película rayada.";
+"help.scratches.when" = "Para un look de cine antiguo o Súper 8.";
+
+"help.dust.title" = "Polvo";
+"help.dust.what" = "Motas de polvo sobre la imagen.";
+"help.dust.when" = "Un toque de película real; con poca cantidad.";
+
+"help.motion.title" = "Motion blur";
+"help.motion.what" = "Difumina la imagen en horizontal como si hubiera movimiento.";
+"help.motion.when" = "Para dar sensación de velocidad, con poca cantidad.";
+
+"help.vignette.title" = "Viñeta";
+"help.vignette.what" = "Oscurece las esquinas para dirigir la mirada al centro.";
+"help.vignette.when" = "Para enmarcar al sujeto o dar look de lente antigua.";
+
+"help.proMode.title" = "Modo Fácil y Pro";
+"help.proMode.what" = "En Fácil los controles avanzados están en automático u ocultos. En Pro se muestran todos.";
+"help.proMode.when" = "Empieza en Fácil; pasa a Pro cuando quieras control total.";
+
+"help.whatLabel" = "QUÉ HACE";
+"help.whenLabel" = "CUÁNDO USARLO";
+"help.close" = "Entendido";
+"settings.title" = "Ajustes";
+"settings.mode" = "Modo";
+"settings.easy" = "Fácil";
+"settings.pro" = "Pro";
+"settings.modeFooter" = "Fácil: lo avanzado va en automático u oculto. Pro: todos los controles.";
+"settings.tips" = "Explicar funciones la primera vez";
+"settings.badges" = "Mostrar botones ?";
+"settings.resetTips" = "Volver a mostrar los avisos";
+"settings.close" = "Cerrar";
+"menu.settings" = "Ajustes";
+"menu.edits" = "Ver ediciones";
+"menu.importFile" = "Importar RAW o foto de Archivos";
+"toast.noFlash" = "Esta cámara no tiene flash.";
+"toast.noRaw" = "Tu iPhone o esta cámara no soporta RAW (necesita iPhone 12 Pro o superior, o cámara trasera compatible).";
+"toast.importFail" = "No se pudo importar el archivo.";
+"toast.proOnly" = "Disponible en Modo Pro (Ajustes).";
+"easy.moreInPro" = "Más controles en Modo Pro (Ajustes).";
+"tab.looks" = "LOOKS";
+"tab.light" = "LUZ";
+"tab.color" = "COLOR";
+"tab.curves" = "CURVAS";
+"tab.effects" = "EFECTOS";
