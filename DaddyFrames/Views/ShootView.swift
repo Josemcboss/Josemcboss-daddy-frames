@@ -31,6 +31,7 @@ struct ShootView: View {
         .onAppear { TipCenter.shared.request("last") }
         .sheet(isPresented: $model.showSettings) { SettingsView() }
         .sheet(isPresented: $model.showMedia) { MediaView() }
+        .sheet(isPresented: $model.showPoses) { PoseSheet(poses: model.poses).presentationDetents([.large]) }
         .sheet(isPresented: $model.showLooks) {
             LookPickerSheet(model: model).presentationDetents([.medium, .large])
         }
@@ -78,6 +79,7 @@ struct ShootView: View {
             CameraPreview(service: model.service)
             LiveLayer(sink: model.sink).allowsHitTesting(false)
             GuidesOverlay(guides: model.guides, level: model.level)
+            PoseOverlay(poses: model.poses)
             FindOverlay(find: model.find)
             if model.videoMode && model.hudVisible { VideoHUD(model: model) }
             if pro { VStack { ProHUD(model: model); Spacer() }.frame(maxWidth: .infinity) }
