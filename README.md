@@ -58,6 +58,33 @@ Cámara para iPhone (SwiftUI, iOS 17+). Compilada sin firmar en GitHub Actions. 
 - Compartir presets como archivo `.dfpreset` (mantiene las máscaras); se abre con AirDrop o Archivos.
 - Limitaciones: no hay Generative Expand; el cielo es una aproximación; el borrador funciona mejor con objetos pequeños.
 
+**Cámara Pro** (barra de herramientas sobre el visor)
+- Look en vivo: aplica un look de película o un preset sobre el visor; al disparar, la foto queda con ese look como edición (se puede quitar).
+- Foto Natural (Process Zero): menos procesado de Apple. Si tu iPhone da RAW, revela el RAW directo; si no, pide la captura más directa posible.
+- Guías: tercios, áurea, rabatment, centro y horizonte (con el nivel del teléfono).
+- Pro: histograma, zebras (altas luces quemadas), focus peaking y lupa al tocar para enfocar.
+- Pro: balance de blancos con presets (tungsteno, fluorescente, sol, nublado, sombra) y enfoque manual si tu iPhone lo permite; macro automático cuando el modelo lo soporta.
+- Pro: panel de datos (ISO, velocidad, balance, exposición, enfoque) y lectura técnica del teléfono (lente, apertura, equivalente en mm, batería, temperatura).
+
+**Video** (interruptor FOTO | VIDEO sobre el obturador)
+- 1080p o 4K; 24, 25, 30 y 60 fps; H.264, HEVC o ProRes (si tu iPhone lo graba); audio AAC o PCM y selector de micrófono. Lo que tu iPhone no admite aparece apagado.
+- Visor 16:9 con el teléfono en vertical (Pro: también 9:16). El video se guarda en el carrete y en Clips.
+- Pro: obturador por ángulo (45° a 360°) en exposición manual.
+- HUD: timecode, vúmetro, batería y espacio libre; se oculta deslizando de lado.
+- LUT `.cube` en vivo (Look en vivo → LUT) y en clips, con intensidad.
+- Menú ⋯ → Clips (Media): editor con luz, color, efectos, presets, looks, LUT y recorte de inicio y final; exporta al carrete. Es no destructivo: el archivo original no se toca.
+- No incluye Blackmagic Cloud ni DaVinci. En video no se puede girar a la cámara frontal.
+
+**Find the Shot** (botón ENCUADRE)
+- Auto Frame: Vision busca caras o lo más llamativo, lo sigue en vivo y muestra el marco ideal en un punto de tercios; avisa si el horizonte está torcido.
+- Tu encuadre: tú colocas el marco (se recuerda) y la app guía hasta que el sujeto encaje.
+- Flechas y texto: mover o inclinar el teléfono, acercar o alejar. Los dos marcos se mueven y se cambian de tamaño con la esquina; moviendo el recuadro punteado eliges otro sujeto.
+- El aro del obturador se ilumina en verde y vibra cuando todo está alineado. Funciona en foto y en video.
+
+**Poses** (botón POSES)
+- 32 siluetas transparentes por categoría (de pie, sentado, caminando, pareja, grupo y movimiento) para saber dónde colocar a la persona. Se mueven, se escalan con la esquina, se voltean y se les ajusta la transparencia. No salen en la foto.
+- Las poses viven en `DaddyFrames/Resources/poses.json` (ángulos de cada figura): para llegar a 200 o más solo hay que añadir entradas y sus nombres en `Localizable.strings`.
+
 **Próximamente (en este orden):** cámara Pro, video (con edición de clips), Auto Frame y poses. Ver [docs/PLAN.md](docs/PLAN.md).
 
 **Idea futura:** Generative Expand (necesita IA en la nube, no se implementa por ahora).
