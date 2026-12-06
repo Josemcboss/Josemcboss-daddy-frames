@@ -43,7 +43,7 @@ final class DevelopSession: ObservableObject, Identifiable {
         self.record = record
         self.params = record.params
         if let data = EditStore.originalData(record) {
-            engine = DevelopEngine(original: data, seed: record.seed)
+            engine = DevelopEngine(original: data, seed: record.seed, fallbackDate: record.created)
         } else {
             engine = nil
         }
@@ -62,7 +62,12 @@ final class DevelopSession: ObservableObject, Identifiable {
         Binding(get: { self.params.curve(channel) }, set: { self.params.curves[channel] = $0 })
     }
 
-    func apply(_ look: FilmLook) { params = look.params }
+    /// Un look es un punto de partida de color: conserva el marco y el sello elegidos.
+    func apply(_ look: FilmLook) {
+        var p = look.params
+        for key in P.finishKeys { if let v = params.values[key] { p.values[key] = v } }
+        params = p
+    }
 
     // MARK: - Presets
 

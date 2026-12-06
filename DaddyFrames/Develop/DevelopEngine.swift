@@ -12,18 +12,21 @@ final class DevelopEngine: @unchecked Sendable {
     private let seed: Double
     let previewSource: CIImage
     private let thumbSource: CIImage?
+    /// Metadatos EXIF del original (fecha, lente, apertura, velocidad, ISO) para marcos y sello.
+    let info: PhotoInfo
 
     private let lock = NSLock()
     private var cachedSignature: String?
     private var cachedCube: Data?
     private let sRGB = CGColorSpace(name: CGColorSpace.sRGB)
 
-    init?(original: Data, seed: Double, previewMaxSide: Int = 1600) {
+    init?(original: Data, seed: Double, previewMaxSide: Int = 1600, fallbackDate: Date? = nil) {
         guard let preview = Self.downsampled(original, maxSide: previewMaxSide) else { return nil }
         self.original = original
         self.seed = seed
         self.previewSource = preview
         self.thumbSource = Self.downsampled(original, maxSide: 220)
+        self.info = PhotoInfo.read(from: original, fallbackDate: fallbackDate)
     }
 
     static func downsampled(_ data: Data, maxSide: Int) -> CIImage? {
@@ -70,7 +73,7 @@ final class DevelopEngine: @unchecked Sendable {
     private func render(_ source: CIImage, _ params: DevelopParams) -> UIImage? {
         let out = process(source, params)
         guard let cg = context.createCGImage(out, from: source.extent) else { return nil }
-        return UIImage(cgImage: cg)
+        return UIImage(cgImage: FrameRenderer.render(cg, spec: FinishSpec(params), info: info))
     }
 
     /// Render a resolución completa y JPEG con los metadatos originales.
@@ -80,7 +83,8 @@ final class DevelopEngine: @unchecked Sendable {
         let origin = full.extent.origin
         let base = full.transformed(by: CGAffineTransform(translationX: -origin.x, y: -origin.y))
         let out = process(base, params)
-        guard let cg = context.createCGImage(out, from: base.extent) else { return nil }
+        guard let rendered = context.createCGImage(out, from: base.extent) else { return nil }
+        let cg = FrameRenderer.render(rendered, spec: FinishSpec(params), info: info)
 
         var props = (CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any]) ?? [:]
         props[kCGImagePropertyOrientation] = 1

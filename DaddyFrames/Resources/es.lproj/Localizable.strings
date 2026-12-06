@@ -264,3 +264,25 @@
 "library.saved" = "%d guardadas en el carrete";
 "library.imported" = "%d importadas";
 "library.instagramOne" = "Elige una sola foto para Instagram.";
+
+"finish.style.none" = "Sin marco";
+"finish.size" = "GROSOR";
+"finish.dark" = "FONDO OSCURO";
+"finish.stamp" = "SELLO DE FECHA";
+"finish.stampSize" = "TAMAÑO";
+"finish.pos.br" = "↘";
+"finish.pos.bl" = "↙";
+"finish.pos.tr" = "↗";
+"finish.pos.tl" = "↖";
+
+"help.frames.title" = "Marcos";
+"help.frames.what" = "Rodea la foto con un borde: Plain (fino), White (estilo instantánea), Paper (papel), Black, Negative (tira de película) o Specs, que imprime lente, apertura, velocidad e ISO de la toma.";
+"help.frames.when" = "Al final del revelado, para dar un acabado de copia impresa. El marco no cambia la foto: puedes quitarlo cuando quieras.";
+
+"help.frameSize.title" = "Grosor del marco";
+"help.frameSize.what" = "Hace el borde más fino o más grueso, respetando las proporciones de cada estilo.";
+"help.frameSize.when" = "Más fino para algo discreto; más grueso para un look de impresión.";
+
+"help.stamp.title" = "Sello de fecha";
+"help.stamp.what" = "Pone la fecha en que se tomó la foto, como las cámaras de rollo, con letras luminosas en una esquina.";
+"help.stamp.when" = "Para un aire retro. Si la foto no trae fecha, se usa la de cuando la guardaste.";

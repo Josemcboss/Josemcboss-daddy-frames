@@ -45,10 +45,25 @@ enum P {
     static let motion = "motion"
     static let vignette = "vignette"
 
+    // Acabado (Fase 4): marco y sello de fecha. Son parámetros, no píxeles.
+    static let frameStyle = "frame.style"   // 0 ninguno, 1 Plain, 2 White, 3 Paper, 4 Black, 5 Negative, 6 Specs
+    static let frameSize = "frame.size"     // -1...1 (grosor relativo)
+    static let frameDark = "frame.dark"     // 0/1 (Specs con fondo oscuro)
+    static let stampOn = "stamp.on"         // 0/1
+    static let stampFormat = "stamp.format" // 0 '24 12 06 · 1 06 12 '24 · 2 2024.12.06
+    static let stampColor = "stamp.color"   // 0 naranja, 1 rojo, 2 amarillo, 3 blanco
+    static let stampPos = "stamp.pos"       // 0 abajo-der, 1 abajo-izq, 2 arriba-der, 3 arriba-izq
+    static let stampSize = "stamp.size"     // -1...1
+
+    static let finishKeys: Set<String> = [
+        frameStyle, frameSize, frameDark, stampOn, stampFormat, stampColor, stampPos, stampSize
+    ]
+
     static let effectKeys: Set<String> = [
         grainAmount, grainSize, halation, glow, leakAmount, leakVariant,
         scratches, dust, motion, vignette, exposure, toneFusion,
-        texture, clarity, sharpness, noiseReduction
+        texture, clarity, sharpness, noiseReduction,
+        frameStyle, frameSize, frameDark, stampOn, stampFormat, stampColor, stampPos, stampSize
     ]
 }
 

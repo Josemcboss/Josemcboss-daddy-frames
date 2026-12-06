@@ -1,7 +1,7 @@
 import SwiftUI
 
 enum DevTab: String, CaseIterable, Identifiable {
-    case looks = "LOOKS", presets = "PRESETS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS"
+    case looks = "LOOKS", presets = "PRESETS", light = "LUZ", color = "COLOR", curves = "CURVAS", effects = "EFECTOS", finish = "MARCO"
     var id: String { rawValue }
     var helpTopic: String {
         switch self {
@@ -11,6 +11,7 @@ enum DevTab: String, CaseIterable, Identifiable {
         case .color: return "hsl"
         case .curves: return "curves"
         case .effects: return "grain"
+        case .finish: return "frames"
         }
     }
 }
