@@ -143,10 +143,11 @@ final class CameraService: NSObject {
 
     func setZoom(_ factor: CGFloat, animated: Bool) {
         queue.async {
-            guard let d = self.device else { return }
+            guard let d = self.device, factor.isFinite, factor > 0 else { return }
             let f = min(max(factor, d.minAvailableVideoZoomFactor), d.maxAvailableVideoZoomFactor)
             do {
                 try d.lockForConfiguration()
+                if d.isRampingVideoZoom { d.cancelVideoZoomRamp() }
                 if animated { d.ramp(toVideoZoomFactor: f, withRate: 8) } else { d.videoZoomFactor = f }
                 d.unlockForConfiguration()
             } catch {}
